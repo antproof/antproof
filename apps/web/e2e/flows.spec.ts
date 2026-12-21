@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { connect, installWallet } from "./wallet";
+import { connect, installWallet, rpc } from "./wallet";
 
 const USD = "0xcB87a61F711d1114dd3CC51264Fe2fCb7D461BFC";
 const TSLA = "0xC9f9c86933092BbbfFF3CCb4b105A4A94bf3Bd4E";
@@ -102,4 +102,50 @@ test("records a community proof and reviews it independently", async ({ page, re
     await page.reload();
     await expect(page.getByText("An independent run reached the same verdicts")).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 50_000 });
+});
+
+test("reports an owner change to a watch and shows it in the comparison", async ({ page }) => {
+  const USDC = "0xbf4479C07Dc6fdc6dAa764A0ccA06969e894275F";
+  const seeded = async () => ((await (await page.request.get(`/api/v1/contracts/46630/${USDC}`)).json()) as { checks: { id: string; skillId: string; status: string }[] }).checks.filter((c) => c.skillId === "token-core" && c.status === "DONE");
+  await expect.poll(async () => (await seeded()).length, { timeout: 45_000 }).toBeGreaterThan(0);
+  const [before] = await seeded();
+
+  const owner = `0x${(await rpc<string>("eth_call", [{ to: USDC, data: "0x8da5cb5b" }, "latest"])).slice(-40)}`;
+  const next = `0x${crypto.randomUUID().replaceAll("-", "")}c0ffee00`;
+  await installWallet(page, 7);
+  await rpc("anvil_impersonateAccount", [owner]);
+  await rpc("anvil_setBalance", [owner, "0xde0b6b3a7640000"]);
+  await rpc("eth_sendTransaction", [{ from: owner, to: USDC, data: `0xf2fde38b${next.slice(2).toLowerCase().padStart(64, "0")}` }]);
+  await rpc("anvil_mine", ["0x3"]);
+
+  await page.goto("/watches");
+  await connect(page);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("button", { name: "Watch contract" })).toBeVisible();
+  const created = await page.evaluate(async (data) => (await fetch("/api/watches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) })).status, { chainId: 46630, address: USDC, skillId: "token-core", intervalMinutes: 60, webhookUrl: process.env.WEBHOOK_URL ?? "https://hooks.invalid/antproof" });
+  expect(created).toBe(201);
+
+  type Watches = { watches: { deliveries: { attempts: number; statusCode: number | null; payload: { changes: { field: string; after: string }[] } }[] }[] };
+  let delivery: Watches["watches"][number]["deliveries"][number] | undefined;
+  await expect.poll(async () => {
+    delivery = (await page.evaluate(async () => (await (await fetch("/api/watches")).json()) as Watches)).watches[0]?.deliveries[0];
+    return delivery?.attempts ?? 0;
+  }, { timeout: 45_000 }).toBeGreaterThan(0);
+  expect(JSON.stringify(delivery!.payload.changes).toLowerCase()).toContain(next.toLowerCase());
+
+  const [after] = await seeded();
+  const compared = await page.request.get(`/api/v1/compare?before=${before!.id}&after=${after!.id}`);
+  expect((await compared.text()).toLowerCase()).toContain(next.toLowerCase());
+});
+
+test("matches published source with the exact GitHub commit", async ({ request }) => {
+  const statuses = async (commit: string) => {
+    const { id } = await (await request.post("/api/v1/imports", { data: { chainId: 46630, address: "0x7943e237c7F95DA44E0301572D358911207852Fa", repository: "OffchainLabs/token-bridge-contracts", commit } })).json();
+    let job: { status: string; matched: number; total: number } | undefined;
+    await expect.poll(async () => (job = (await (await request.get(`/api/v1/imports?id=${id}`)).json()).import)?.status, { timeout: 45_000 }).toBe("DONE");
+    return job!;
+  };
+  const [right, wrong] = await Promise.all([statuses("5bdf33259d2d9ae52ddc69bc5a9cbc558c4c40c7"), statuses("31f9b8034924ee6f328840f4ac4f8c3d26b047a1")]);
+  expect(right.matched).toBe(right.total);
+  expect(wrong.matched).toBeLessThan(wrong.total);
 });
