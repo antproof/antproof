@@ -1,1 +1,1 @@
-{"extends":"../tsconfig.base.json","compilerOptions":{"types":["node"]},"include":["hardhat.config.ts","scripts","test"]}
+{"extends":"../tsconfig.base.json","compilerOptions":{"types":["node"]},"include":["hardhat.config.ts","scripts","test","artifacts/**/*.d.ts"]}

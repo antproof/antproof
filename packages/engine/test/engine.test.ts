@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { compileSolidity } from "../src/compiler.ts";
+import { compareCode, minimalProxyTarget, readBytecode, splitMetadata } from "../src/bytecode.ts";
+import { canonicalJson, packVerdicts, unpackVerdicts } from "../src/digest.ts";
+import { buildGraph } from "../src/graph.ts";
+import { RULES, runRule, type RuleContext } from "../src/rules.ts";
+import { SKILLS } from "../src/skills.ts";
+import type { Actor, Inspection, Verdict } from "../src/types.ts";
+
+const OWNER = "0x00000000000000000000000000000000000000A1";
+const SOLC = "0.8.28+commit.7893614a";
+const TOKEN = `
+abstract contract Base {
+  address public owner = msg.sender; uint256 public totalSupply; mapping(address => uint256) public balanceOf;
+  modifier onlyOwner() { require(msg.sender == owner); _; }
+  function _update(address f, address t, uint256 v) internal { if (f == address(0)) totalSupply += v; else balanceOf[f] -= v; if (t == address(0)) totalSupply -= v; else balanceOf[t] += v; }
+  function _mint(address t, uint256 v) internal { _update(address(0), t, v); }
+  function transfer(address t, uint256 v) external virtual returns (bool) { _update(msg.sender, t, v); return true; }
+}`;
+
+const actor = (kind: Actor["kind"]): Actor => ({ address: OWNER, kind });
+const compiled = new Map<string, ReturnType<typeof compileSolidity>>();
+function compile(body: string) {
+  const source = `// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;${TOKEN}\n${body}`;
+  if (!compiled.has(source)) compiled.set(source, compileSolidity(SOLC, { language: "Solidity", sources: { "T.sol": { content: source } }, settings: {} }));
+  return compiled.get(source)!;
+}
+
+async function check(ruleId: string, body: string, owner: Actor["kind"] = "wallet"): Promise<Verdict> {
+  const output = await compile(body);
+  const graph = buildGraph(output, "T.sol", "T")!;
+  const inspection: Inspection = {
+    accountKind: "contract", runtimeHash: "0x", runtimeBytes: 1, effectiveRuntimeHash: "0x", proxy: { kind: "none" }, owner: actor(owner),
+    roles: { supported: false, complete: true, holders: [] }, token: { name: "T", symbol: "T", decimals: 18, totalSupply: "1" },
+  };
+  const ctx = { chainId: 46630, target: OWNER, inspection, facts: { selectors: new Set(), hasDelegatecall: false, hasSelfdestruct: false, hasCallcode: false }, graph, sourceStatus: "EXACT_MATCH", view: null } as unknown as RuleContext;
+  return (await runRule(RULES[ruleId]!, ctx)).verdict;
+}
+
+describe("supply.fixed", () => {
+  it.each([
+    ["plain token", "contract T is Base { constructor() { _mint(msg.sender, 1); } }", "wallet", "PASS"],
+    ["owner mint", "contract T is Base { function mint(address t, uint256 v) external onlyOwner { _mint(t, v); } }", "wallet", "FAIL"],
+    ["owner mint after renounce", "contract T is Base { function mint(address t, uint256 v) external onlyOwner { _mint(t, v); } }", "none", "PASS"],
+    ["mint hidden behind another name", "contract T is Base { function sync(uint256 v) external onlyOwner { _mint(owner, v); } }", "wallet", "FAIL"],
+    ["direct balance credit", "contract T is Base { function deposit() external payable { balanceOf[msg.sender] += msg.value; } }", "none", "FAIL"],
+  ] as const)("%s", async (_name, body, owner, verdict) => expect(await check("supply.fixed", body, owner)).toBe(verdict));
+});
+
+describe("transfer.open and fees.locked", () => {
+  const gate = "contract T is Base { bool public open; mapping(address => bool) public blocked; uint256 public tax; function setOpen(bool v) external onlyOwner { open = v; } function setTax(uint256 v) external onlyOwner { tax = v; } function transfer(address t, uint256 v) external override returns (bool) { require(open && !blocked[t]); _update(msg.sender, t, v - v * tax / 100); return true; } }";
+  const idle = "contract T is Base { bool public flag; uint256 public note; function setFlag(bool v) external onlyOwner { flag = v; } function setNote(uint256 v) external onlyOwner { note = v; } }";
+  it("flags settings that transfers read", async () => {
+    expect(await check("transfer.open", gate)).toBe("FAIL");
+    expect(await check("fees.locked", gate)).toBe("FAIL");
+  });
+  it("ignores settings that transfers never read", async () => {
+    expect(await check("transfer.open", idle)).toBe("PASS");
+    expect(await check("fees.locked", idle)).toBe("PASS");
+  });
+  it("treats renounced settings as locked", async () => expect(await check("fees.locked", gate, "none")).toBe("PASS"));
+});
+
+describe("assets.no-admin-exit", () => {
+  it("flags an owner withdrawal", async () => expect(await check("assets.no-admin-exit", "contract T is Base { function sweep() external onlyOwner { payable(owner).transfer(address(this).balance); } }")).toBe("FAIL"));
+  it("accepts a token without one", async () => expect(await check("assets.no-admin-exit", "contract T is Base {}")).toBe("PASS"));
+});
+
+describe("bytecode", () => {
+  it("separates metadata and compares code", async () => {
+    const one = (await compile("contract T is Base {}")).contracts!["T.sol"]!.T!.evm!.deployedBytecode!.object;
+    const two = (await compile("contract T is Base { } //")).contracts!["T.sol"]!.T!.evm!.deployedBytecode!.object;
+    expect(splitMetadata(`0x${one}`).metadata.length).toBeGreaterThan(20);
+    expect(compareCode(`0x${one}`, `0x${one}0000`)).toBe("exact");
+    expect(compareCode(`0x${one}`, `0x${two}`)).toBe("code");
+    expect(compareCode(`0x${one}`, `0x60006000${two}`)).toBe("none");
+    expect(readBytecode(`0x${one}`).selectors.has("0xa9059cbb")).toBe(true);
+  });
+  it("reads minimal proxy targets", () => expect(minimalProxyTarget(`0x363d3d373d3d3d363d73${"11".repeat(20)}5af43d82803e903d91602b57fd5bf3`)).toBe("0x1111111111111111111111111111111111111111"));
+});
+
+describe("digest", () => {
+  it("is stable across key order", () => expect(canonicalJson({ b: 1, a: [{ d: 1, c: undefined }] })).toBe('{"a":[{"d":1}],"b":1}'));
+  it("round-trips verdict counts", () => {
+    const rules = (["PASS", "PASS", "FAIL", "UNKNOWN"] as Verdict[]).map((verdict) => ({ verdict })) as never;
+    expect(unpackVerdicts(packVerdicts({ rules }))).toEqual({ PASS: 2, FAIL: 1, UNKNOWN: 1, NOT_APPLICABLE: 0, ERROR: 0 });
+  });
+  it("gives every skill its own hash", () => expect(new Set(SKILLS.map((s) => s.hash)).size).toBe(SKILLS.length));
+});
