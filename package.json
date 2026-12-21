@@ -1,0 +1,12 @@
+{
+  "name": "antproof",
+  "private": true,
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test"
+  },
+  "devDependencies": { "turbo": "^2.11.17", "typescript": "~5.9.3" },
+  "packageManager": "pnpm@12.18.0",
+  "engines": { "node": ">=22" }
+}

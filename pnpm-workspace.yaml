@@ -1,0 +1,8 @@
+packages:
+  - contracts
+  - apps/*
+  - packages/*
+allowBuilds:
+  esbuild: true
+  keccak: false
+  secp256k1: false
