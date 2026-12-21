@@ -35,7 +35,7 @@ export default async function ContractPage(props: Props) {
       </header>
       {latest ? (
         <>
-          <div className="mt-10 grid gap-4 md:grid-cols-[1.3fr_1fr]">
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-[1.3fr_1fr]">
             <div className="panel p-6"><div className="flex items-start justify-between gap-4"><h2 className="text-2xl">Latest verdicts</h2><SourceTag status={latest.sourceStatus} /></div><div className="mt-6"><VerdictBar {...latest} /></div><TextLink href={`/check/${latest.id}`} className="mt-5">Read the evidence</TextLink></div>
             <div className="panel p-6"><Facts rows={[["Last inspected block", count(latest.blockNumber!)], ["Last check", when(latest.finishedAt!)], ["Checks on file", count(checks.length)], ...(proofs.length ? [["Onchain proofs", count(proofs.length)] as [string, string]] : [])]} /></div>
           </div>

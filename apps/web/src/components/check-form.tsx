@@ -10,12 +10,11 @@ import { Button, cx } from "./ui";
 
 const NETWORKS = [[4663, "Mainnet"], [46630, "Testnet"]] as const;
 const SAMPLES = [
-  { label: "A Pons launch", chainId: 4663, address: "0x90851e72e9AaabDF4C0EF799C9d4713D56Eb1385", skill: "pons-token" },
   { label: "Tokenized AMZN", chainId: 46630, address: "0x5884aD2f920c162CFBbACc88C9C51AA75eC09E02", skill: "token-core" },
   { label: "A mintable dollar", chainId: 46630, address: "0xcB87a61F711d1114dd3CC51264Fe2fCb7D461BFC", skill: "token-core" },
 ] as const;
 
-export function CheckForm({ skills, defaultSkill = "pons-token" }: { skills: { id: string; name: string }[]; defaultSkill?: string }) {
+export function CheckForm({ skills, defaultSkill = "pons-token", launch }: { skills: { id: string; name: string }[]; defaultSkill?: string; launch?: { symbol: string; address: string } }) {
   const router = useRouter();
   const id = useId();
   const [address, setAddress] = useState("");
@@ -45,7 +44,7 @@ export function CheckForm({ skills, defaultSkill = "pons-token" }: { skills: { i
         <Button type="submit" tone="accent" className="w-full sm:w-auto" disabled={check.isPending || check.isSuccess || !isAddress(address.trim(), { strict: false })}><Ant className="size-4" spin={check.isPending || check.isSuccess} />{check.isPending || check.isSuccess ? "Checking" : "Check the rules"}</Button>
       </div>
       {message && <p id={`${id}-error`} role="alert" className="mt-3 px-1 text-sm text-fail-ink">{message}</p>}
-      <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pb-1 text-sm text-ink-3">Try one: {SAMPLES.map((s) => <button key={s.label} type="button" disabled={check.isPending} onClick={() => run({ chainId: s.chainId, address: s.address, skill: s.skill })} className="font-medium text-accent-ink underline-offset-4 hover:underline">{s.label}</button>)}</p>
+      <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 pb-1 text-sm text-ink-3">Try one: {[...(launch ? [{ label: `$${launch.symbol} from Pons`, chainId: 4663, address: launch.address, skill: "pons-token" }] : []), ...SAMPLES].map((s) => <button key={s.label} type="button" disabled={check.isPending} onClick={() => run({ chainId: s.chainId, address: s.address, skill: s.skill })} className="font-medium text-accent-ink underline-offset-4 hover:underline">{s.label}</button>)}</p>
     </form>
   );
 }

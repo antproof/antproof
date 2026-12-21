@@ -17,7 +17,7 @@ export function ListingForm() {
   const listed = data?.status === "LISTED";
   useEffect(() => { if (listed) router.refresh(); }, [listed, router]);
   return (
-    <form className="panel grid gap-4 p-5 sm:p-6 lg:grid-cols-2" onSubmit={(e) => { e.preventDefault(); submit.mutate(new FormData(e.currentTarget)); }}>
+    <form className="panel grid grid-cols-1 gap-4 p-5 sm:p-6 lg:grid-cols-2" onSubmit={(e) => { e.preventDefault(); submit.mutate(new FormData(e.currentTarget)); }}>
       <label className="text-sm text-ink-2">Contract<input name="address" required placeholder="0x…" className="field mt-1 font-mono text-[13px]" spellCheck={false} /></label>
       <label className="text-sm text-ink-2">Name<input name="name" required minLength={3} maxLength={60} className="field mt-1" /></label>
       <label className="text-sm text-ink-2">Network<select name="chainId" className="field mt-1"><option value={4663}>Mainnet</option><option value={46630}>Testnet</option></select></label>

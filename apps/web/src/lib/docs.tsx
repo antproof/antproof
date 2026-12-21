@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export type Doc = { slug: string; title: string; note: string; group: "Start" | "Understand" | "Build"; body: (ctx: { url: string }) => ReactNode };
-const Code = ({ children }: { children: string }) => <pre>{children}</pre>;
+const Code = ({ children }: { children: string }) => <pre tabIndex={0}>{children}</pre>;
 
 export const DOCS: Doc[] = [
   {

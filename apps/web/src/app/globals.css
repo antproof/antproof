@@ -8,7 +8,7 @@
   --raised: #ece4d8;
   --ink: #17130f;
   --ink-2: #574d42;
-  --ink-3: #71665a;
+  --ink-3: #685d51;
   --line: rgb(23 19 15 / 0.11);
   --accent: #d66f47;
   --accent-ink: #a3431d;
@@ -28,7 +28,7 @@
   --raised: #2b2621;
   --ink: #f1eae0;
   --ink-2: #b9afa2;
-  --ink-3: #958a7d;
+  --ink-3: #a0958a;
   --line: rgb(241 234 224 / 0.11);
   --accent: #e07b52;
   --accent-ink: #f0a07d;
@@ -113,6 +113,7 @@
 .glass-icon { width: 36px; padding: 0; }
 }
 
+@layer components {
 /* Paper slip with a torn edge. */
 .slip {
   --bite: 7px; background: #fffdf8; color: #17130f; padding: 22px 20px 26px;
@@ -120,6 +121,7 @@
   -webkit-mask: var(--mask); mask: var(--mask);
 }
 .stamp { transform: rotate(-9deg); border: 2.5px solid currentColor; border-radius: 8px; padding: 3px 9px; font-family: var(--font-display); font-weight: 600; mix-blend-mode: multiply; }
+}
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 .rise { animation: rise 420ms var(--ease-out) both; }
@@ -129,7 +131,7 @@
   .rise { animation: none; }
   *, ::before, ::after { transition-duration: 1ms !important; }
 }
-.cm-editor { height: 100%; font-size: 13px; background: transparent !important; }
+.cm-editor { font-size: 13px; background: transparent !important; }
 .cm-editor .cm-gutters { background: transparent; border: 0; color: var(--ink-3); }
 .cm-editor.cm-focused { outline: none; }
 .prose-ant { max-width: 720px; font-size: 16.5px; line-height: 1.65; }

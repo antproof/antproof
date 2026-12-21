@@ -15,7 +15,7 @@ export function SourceImport({ chainId, address, initial }: { chainId: number; a
   const job = data?.import;
   const running = submit.isPending || ["QUEUED", "RUNNING"].includes(job?.status ?? "");
   return (
-    <div className="panel grid gap-6 p-5 sm:p-6 lg:grid-cols-[1fr_1.3fr]">
+    <div className="panel grid grid-cols-1 gap-6 p-5 sm:p-6 lg:grid-cols-[1fr_1.3fr]">
       <div><h2 className="text-[28px]">Tie it to a commit</h2><p className="mt-2 max-w-[48ch] text-ink-2">Point at a public GitHub commit. Every published source file is hashed the way Git does it and compared with the tree of that commit.</p></div>
       <div>
         <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); submit.mutate(new FormData(e.currentTarget)); }}>

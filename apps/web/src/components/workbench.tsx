@@ -1,6 +1,6 @@
 "use client";
 import { solidity } from "@replit/codemirror-lang-solidity";
-import CodeMirror from "@uiw/react-codemirror";
+import CodeMirror, { EditorView } from "@uiw/react-codemirror";
 import { Hammer, Rocket } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -17,6 +17,7 @@ import { Button, cx } from "./ui";
 import { walletError } from "./use-record";
 
 const SOLC = { path: "soljson-v0.8.28+commit.7893614a.js", longVersion: "0.8.28+commit.7893614a", sha256: "0x72ef580a6ec5943130028e5294313f24e9435520acc89f8c9dbfd0139d9ae146" };
+const EXTENSIONS = [solidity, EditorView.contentAttributes.of({ "aria-label": "Solidity source", tabindex: "0" })];
 const DRAFT = "antproof-draft";
 type Artifact = { abi: Abi; evm: { bytecode: { object: string }; deployedBytecode: { object: string } } };
 type Issue = { severity: string; formattedMessage: string };
@@ -119,13 +120,13 @@ export default function Workbench() {
   const errors = output?.errors?.filter((e) => e.severity === "error") ?? [];
   const warnings = output?.errors?.filter((e) => e.severity !== "error") ?? [];
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <div className="panel overflow-hidden">
         <div className="flex items-center gap-1 overflow-x-auto border-b border-line p-2">
           {TEMPLATES.map((t) => <button key={t.name} type="button" title={t.note} aria-pressed={source === t.source} onClick={() => setSource(t.source)} className={cx("h-9 shrink-0 rounded-lg px-3 text-sm transition-colors", source === t.source ? "bg-raised font-medium" : "text-ink-2 hover:text-ink")}>{t.name}</button>)}
           <Button tone="accent" small className="ml-auto" onClick={compile} disabled={compiling}>{compiling ? <Ant className="size-3.5" spin /> : <Hammer size={15} strokeWidth={1.75} />}{compiling ? "Compiling" : "Compile"}</Button>
         </div>
-        <CodeMirror value={source} onChange={setSource} height="560px" theme={theme} extensions={[solidity]} aria-label="Solidity source" basicSetup={{ foldGutter: false }} />
+        <CodeMirror value={source} onChange={setSource} height="560px" theme={theme} extensions={EXTENSIONS} basicSetup={{ foldGutter: false }} />
       </div>
       <div className="space-y-4" aria-live="polite">
         {!output && <div className="panel halftone p-6"><h2 className="text-2xl">Compile to begin</h2><p className="mt-2 text-ink-2">{TEMPLATES.find((t) => t.source === source)?.note ?? "Your draft is saved in this browser."}</p><p className="mt-4 text-sm text-ink-3">Optimizer on, 200 runs, EVM target cancun. Imports resolve to OpenZeppelin 5.6.1.</p></div>}

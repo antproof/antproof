@@ -25,9 +25,9 @@ export function RuleList({ rules }: { rules: RuleResult[] }) {
           const active = open === rule.id;
           return (
             <li key={rule.id} id={rule.id}>
-              <button type="button" aria-expanded={active} onClick={() => setOpen(active ? null : rule.id)} className="grid w-full grid-cols-[28px_1fr_20px] items-start gap-x-3 px-4 py-4 text-left transition-colors hover:bg-raised/50 sm:px-5">
+              <button type="button" aria-expanded={active} onClick={() => setOpen(active ? null : rule.id)} className="grid w-full grid-cols-[28px_minmax(0,1fr)_20px] items-start gap-x-3 px-4 py-4 text-left transition-colors hover:bg-raised/50 sm:px-5">
                 <VerdictMark verdict={rule.verdict} size={26} />
-                <span><span className="font-display text-lg leading-tight font-semibold">{rule.title}</span><span className="sr-only">: {VERDICT_LABEL[rule.verdict]}</span><span className="mt-1 block text-ink-2">{rule.summary}</span></span>
+                <span className="min-w-0 [overflow-wrap:anywhere]"><span className="font-display text-lg leading-tight font-semibold">{rule.title}</span><span className="sr-only">: {VERDICT_LABEL[rule.verdict]}</span><span className="mt-1 block text-ink-2">{rule.summary}</span></span>
                 <ChevronDown size={18} strokeWidth={1.6} className={cx("mt-1 text-ink-3 transition-transform duration-200", active && "rotate-180")} />
               </button>
               <AnimatePresence initial={false}>
@@ -36,7 +36,7 @@ export function RuleList({ rules }: { rules: RuleResult[] }) {
                     <div className="px-4 pb-5 sm:pr-5 sm:pl-[60px]">
                       {rule.evidence.length > 0 && (
                         <ul className="divide-y divide-line rounded-xl border border-line">
-                          {rule.evidence.map((e, i) => <li key={`${e.label}-${i}`} className="grid gap-x-4 px-3.5 py-2.5 text-sm sm:grid-cols-[92px_minmax(0,1fr)_minmax(0,1.3fr)_28px] sm:items-center"><span className="text-ink-3">{e.kind}</span><span className="[overflow-wrap:anywhere]">{e.label}</span><span className="font-mono text-[13px] text-ink-2 [overflow-wrap:anywhere]">{e.value}</span><span className="hidden sm:block"><CopyButton value={e.value} /></span></li>)}
+                          {rule.evidence.map((e, i) => <li key={`${e.label}-${i}`} className="grid grid-cols-1 gap-x-4 px-3.5 py-2.5 text-sm sm:grid-cols-[92px_minmax(0,1fr)_minmax(0,1.3fr)_28px] sm:items-center"><span className="text-ink-3">{e.kind}</span><span className="[overflow-wrap:anywhere]">{e.label}</span><span className="font-mono text-[13px] text-ink-2 [overflow-wrap:anywhere]">{e.value}</span><span className="hidden sm:block"><CopyButton value={e.value} /></span></li>)}
                         </ul>
                       )}
                       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-3"><span className="font-mono text-[13px]">{rule.id}</span><span>{rule.limitation}</span></p>

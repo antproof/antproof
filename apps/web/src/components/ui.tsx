@@ -51,7 +51,7 @@ export const VerdictTag = ({ verdict }: { verdict: Verdict }) => (
 
 export const SourceTag = ({ status }: { status: string | null }) => {
   const good = status === "EXACT_MATCH" || status === "VERIFIED_UPGRADEABLE";
-  return <span className={cx("inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-[13px]", good ? "bg-pass/12 text-pass-ink" : status === "MISMATCH" ? "bg-fail/12 text-fail-ink" : "bg-raised text-ink-2")}>{SOURCE_LABEL[status as SourceStatus] ?? "Unchecked"}</span>;
+  return <span className={cx("inline-flex h-6 shrink-0 items-center rounded-md whitespace-nowrap px-2 text-[13px]", good ? "bg-pass/12 text-pass-ink" : status === "MISMATCH" ? "bg-fail/12 text-fail-ink" : "bg-raised text-ink-2")}>{SOURCE_LABEL[status as SourceStatus] ?? "Unchecked"}</span>;
 };
 
 export type Counts = { passCount: number; failCount: number; unknownCount: number; errorCount?: number };

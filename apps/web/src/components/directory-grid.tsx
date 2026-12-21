@@ -20,7 +20,7 @@ export function DirectoryGrid({ rows }: { rows: unknown }) {
         {[null, ...categories].map((c) => <button key={c ?? "all"} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={cx("h-10 rounded-xl px-4 text-sm transition-colors", category === c ? "bg-ink text-bg" : "bg-raised text-ink-2 hover:text-ink")}>{c ?? "All"}</button>)}
         <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Filter by name or address" aria-label="Filter directory" className="field ml-auto w-full text-sm sm:w-[260px]" />
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((r) => (
           <li key={r.id} className="panel relative flex flex-col p-5 transition-colors hover:border-accent">
             <div className="flex items-start justify-between gap-3"><Link href={`/contract/${r.chainId}/${r.address}`} className="min-w-0 truncate font-display text-2xl leading-tight font-semibold after:absolute after:inset-0 after:rounded-[18px]">{r.title}</Link><SourceTag status={r.sourceStatus} /></div>

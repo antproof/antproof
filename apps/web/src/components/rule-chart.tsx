@@ -18,7 +18,7 @@ export function RuleChart({ rules }: { rules: RuleStat[] }) {
     return `${r.counts[key]} ${name.toLowerCase()}`;
   };
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.7fr_1fr]">
       <div className="panel p-4 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-2">
           <span className="text-ink-3">Contracts per verdict</span>{SERIES.map(([key, name, color]) => <span key={key} className="inline-flex items-center gap-2"><span className={cx("size-2.5 rounded-[3px]", color)} />{name}</span>)}

@@ -15,7 +15,7 @@ export function Footer() {
   const { chainId, token } = siteConfig();
   return (
     <footer className="mt-24 border-t border-line">
-      <Wrap className="grid gap-10 py-14 sm:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
+      <Wrap className="grid grid-cols-1 gap-10 py-14 sm:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <div className="sm:col-span-3 lg:col-span-1">
           <Logo className="h-9" />
           <p className="mt-4 max-w-[30ch] font-display text-xl leading-snug font-semibold">AI checks the rules. The chain keeps the proof.</p>

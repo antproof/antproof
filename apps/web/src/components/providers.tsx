@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "framer-motion";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createConfig, http, WagmiProvider } from "wagmi";
+import { Ant } from "./logo";
 import type { SiteConfig } from "@/lib/site";
 
 type Theme = "light" | "dark";
@@ -14,6 +15,10 @@ const Site = createContext<SiteConfig | null>(null);
 const ThemeContext = createContext<{ theme: Theme; toggle: () => void }>({ theme: "light", toggle: () => {} });
 export const useSite = () => useContext(Site)!;
 export const useTheme = () => useContext(ThemeContext);
+
+const WalletAvatar = ({ address, size }: { address: string; size: number }) => (
+  <span className="grid place-items-center bg-accent text-[#17130f]" style={{ width: size, height: size, rotate: `${parseInt(address.slice(2, 4), 16)}deg` }}><Ant className="size-3/5" /></span>
+);
 
 export function Providers({ site, children }: { site: SiteConfig; children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
@@ -57,7 +62,7 @@ export function Providers({ site, children }: { site: SiteConfig; children: Reac
         <MotionConfig reducedMotion="user">
           <WagmiProvider config={config}>
             <QueryClientProvider client={queryClient}>
-              <RainbowKitProvider theme={kit} modalSize="compact">{children}</RainbowKitProvider>
+              <RainbowKitProvider theme={kit} modalSize="compact" avatar={WalletAvatar}>{children}</RainbowKitProvider>
             </QueryClientProvider>
           </WagmiProvider>
         </MotionConfig>

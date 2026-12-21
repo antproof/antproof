@@ -29,10 +29,10 @@ export default async function Agents() {
       <PageHead title="Give your agent a rulebook" note="One MCP endpoint, seven tools, any client. Tools read public chain state, and signing stays in your wallet." />
       <McpConsole url={url} />
       <section className="pt-20"><SectionHead title="Connect a client" note="The transport is streamable HTTP. No key, no account." /><ClientSetup url={url} /></section>
-      <section className="pt-20"><SectionHead title="Seven tools" /><ul className="panel divide-y divide-line">{TOOLS.map(([name, text]) => <li key={name} className="grid gap-x-6 gap-y-1 px-5 py-3.5 sm:grid-cols-[200px_1fr]"><code className="font-mono text-sm text-accent-ink">{name}</code><span className="text-ink-2">{text}</span></li>)}</ul></section>
+      <section className="pt-20"><SectionHead title="Seven tools" /><ul className="panel divide-y divide-line">{TOOLS.map(([name, text]) => <li key={name} className="grid grid-cols-1 gap-x-6 gap-y-1 px-5 py-3.5 sm:grid-cols-[200px_1fr]"><code className="font-mono text-sm text-accent-ink">{name}</code><span className="text-ink-2">{text}</span></li>)}</ul></section>
       <section id="receipts" className="pt-20">
         <SectionHead title="Receipts for agent work" note="Hash what went in and what came out, then record the pair. The text stays in your browser and only the hashes go onchain." />
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           <ReceiptForm />
           <div className="panel p-5 sm:p-6"><h3 className="text-2xl">{receipts.length ? "Latest receipts" : "What a receipt holds"}</h3>
             {receipts.length ? <ul className="mt-3 divide-y divide-line">{receipts.map((r) => <li key={`${r.txHash}-${r.logIndex}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5"><span className="font-medium">{r.tool}</span><Hash value={r.txHash} chainId={deployment.chainId} kind="tx" /><span className="text-sm text-ink-3">{when(r.recordedAt)}</span></li>)}</ul>

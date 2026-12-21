@@ -15,9 +15,9 @@ export async function ContractList() {
   return (
     <ul className="panel divide-y divide-line overflow-hidden">
       {rows.map(({ key, name, address, implementation, verified }) => (
-        <li key={key} className="grid gap-x-8 gap-y-4 p-5 lg:grid-cols-[1.1fr_1.4fr] lg:p-6">
+        <li key={key} className="grid grid-cols-1 gap-x-8 gap-y-4 p-5 lg:grid-cols-[1.1fr_1.4fr] lg:p-6">
           <div><h3 className="text-xl">{ROLES[key][0]}</h3><p className="mt-0.5 font-mono text-[13px] text-accent-ink">{name}</p><p className="mt-2 text-ink-2">{ROLES[key][1]}</p></div>
-          <dl className="grid content-start gap-x-6 gap-y-1 text-sm sm:grid-cols-[120px_1fr] [&>dt]:pt-1 [&>dt]:text-ink-3">
+          <dl className="grid grid-cols-1 content-start gap-x-6 gap-y-1 text-sm sm:grid-cols-[120px_1fr] [&>dt]:pt-1 [&>dt]:text-ink-3">
             <dt>{implementation ? "Proxy" : "Address"}</dt><dd><Hash value={address} chainId={deployment.chainId} full /></dd>
             {implementation && <><dt>Implementation</dt><dd><Hash value={implementation} chainId={deployment.chainId} full /></dd></>}
             <dt>Network</dt><dd className="pt-1">{chainName(deployment.chainId)}, {deployment.chainId}</dd>

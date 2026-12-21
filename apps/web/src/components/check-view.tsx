@@ -40,14 +40,18 @@ export function CheckView({ initial, sourceNote }: { initial: CheckPayload; sour
   const proof = check.proofs.find((p) => p.label === "OFFICIAL");
   const share = [[check.passCount, "pass"], [check.failCount, "fail"], [check.unknownCount, "unknown"]].filter(([n]) => n).map(([n, v]) => `${n} ${v}`).join(", ");
 
+  const fails = result.rules.filter((r) => r.verdict === "FAIL");
+  const lead = fails.length ? fails.slice(0, 2).map((r) => r.summary).join(" ") : check.unknownCount ? "No rule failed. Some questions need more evidence than this contract gives." : "Every rule that applies to this contract passed at the inspected block.";
+
   return (
     <Wrap className="pt-10 sm:pt-14">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3"><SourceTag status={result.source.status} /><span className="text-sm text-ink-3">{chainName(check.chainId)}</span></div>
           <h1 className="mt-4 text-[44px] [overflow-wrap:anywhere] sm:text-[68px]">{name}</h1>
           <p className="mt-2 text-ink-2">{result.inspection.token?.name} <Hash value={check.address} chainId={check.chainId} /></p>
-          <div className="mt-7 max-w-[520px]"><VerdictBar {...check} /></div>
+          <p className="mt-5 max-w-[56ch] text-[17px] text-ink-2 [overflow-wrap:anywhere]">{lead}</p>
+          <div className="mt-6 max-w-[520px]"><VerdictBar {...check} /></div>
           <div className="mt-7 flex flex-wrap items-center gap-2">
             {proof ? <ButtonLink tone="accent" href={`/proof/${proof.id}`}><Stamp size={17} strokeWidth={1.75} />Open onchain proof</ButtonLink>
               : <Button tone="accent" disabled={record.busy} onClick={async () => { const id = await record.recordOfficial(check.id); if (id) router.push(`/proof/${id}`); }}>{record.busy ? <Ant spin /> : <Stamp size={17} strokeWidth={1.75} />}{STAGE_LABEL[record.stage]}</Button>}
@@ -61,7 +65,7 @@ export function CheckView({ initial, sourceNote }: { initial: CheckPayload; sour
 
       {check.changes.length > 0 && <section className="mt-12"><h2 className="mb-4 text-[28px]">Changed since the last check</h2><ChangeTable changes={check.changes} /></section>}
 
-      <div className="mt-12 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-12 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-w-0"><h2 className="mb-4 text-[28px]">Rule by rule</h2><RuleList rules={result.rules} /></section>
         <aside className="space-y-4 lg:pt-[52px]">
           <div className="panel p-5 text-sm"><h3 className="mb-1 text-lg">What is deployed</h3><InspectionPanel result={result} /></div>
@@ -70,7 +74,7 @@ export function CheckView({ initial, sourceNote }: { initial: CheckPayload; sour
         </aside>
       </div>
 
-      <section className="panel mt-6 grid gap-6 p-5 sm:p-6 lg:grid-cols-[1.2fr_1fr]">
+      <section className="panel mt-6 grid grid-cols-1 gap-6 p-5 sm:p-6 lg:grid-cols-[1.2fr_1fr]">
         <div className="min-w-0"><h2 className="text-2xl">Result digest</h2><p className="mt-2 text-ink-2">Hash the raw result with keccak256 and you get this value. Skill {result.skill.id}@{result.skill.version}, analyzer {result.analyzer}.</p><div className="mt-3"><Hash value={check.digest} full /></div><a href={`/api/v1/checks/${check.id}/result`} target="_blank" rel="noreferrer" className="mt-2 inline-block font-medium text-accent-ink underline-offset-4 hover:underline">Raw result JSON</a></div>
         <div className="lg:justify-self-end"><h2 className="mb-3 text-2xl">Pass it on</h2><Share path={proof ? `/proof/${proof.id}` : `/check/${check.id}`} text={`I checked the rules of $${name} on Robinhood Chain: ${share}. Evidence for every line:`} embed={`/embed/${check.id}`} /></div>
       </section>
@@ -81,7 +85,7 @@ export function CheckView({ initial, sourceNote }: { initial: CheckPayload; sour
 export const ChangeTable = ({ changes }: { changes: { id?: string; field: string; before: string; after: string }[] }) => (
   <ul className="panel divide-y divide-line overflow-hidden">
     <li className="hidden gap-4 px-5 py-2.5 text-sm text-ink-3 sm:grid sm:grid-cols-[200px_1fr_1fr]"><span>Field</span><span>Before</span><span>After</span></li>
-    {changes.map((c) => <li key={c.id ?? c.field} className="grid gap-x-4 gap-y-1 px-5 py-3 sm:grid-cols-[200px_1fr_1fr]"><span className="font-medium">{c.field}</span><span className="font-mono text-[13px] text-ink-3 [overflow-wrap:anywhere]"><span className="sm:hidden">Before </span>{c.before}</span><span className="font-mono text-[13px] [overflow-wrap:anywhere]"><span className="sm:hidden">After </span>{c.after}</span></li>)}
+    {changes.map((c) => <li key={c.id ?? c.field} className="grid grid-cols-1 gap-x-4 gap-y-1 px-5 py-3 sm:grid-cols-[200px_1fr_1fr]"><span className="font-medium">{c.field}</span><span className="font-mono text-[13px] text-ink-3 [overflow-wrap:anywhere]"><span className="sm:hidden">Before </span>{c.before}</span><span className="font-mono text-[13px] [overflow-wrap:anywhere]"><span className="sm:hidden">After </span>{c.after}</span></li>)}
   </ul>
 );
 
@@ -89,7 +93,7 @@ function Progress({ check, retry, retrying }: { check: CheckPayload; retry: () =
   const failed = check.status === "FAILED";
   const at = Math.max(0, STEPS.findIndex(([key]) => key === check.step));
   return (
-    <Wrap className="grid min-h-[70svh] items-center gap-12 py-14 lg:grid-cols-2">
+    <Wrap className="grid grid-cols-1 min-h-[70svh] items-center gap-12 py-14 lg:grid-cols-2">
       <div aria-live="polite">
         <Ant className="size-24 text-accent" spin={!failed} />
         <h1 className="mt-8 text-[42px] sm:text-[60px]">{failed ? "This one did not print" : "Checking the rules"}</h1>

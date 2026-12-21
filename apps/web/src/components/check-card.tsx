@@ -8,7 +8,7 @@ export type CheckRow = Counts & { id: string; chainId: number; address: string; 
 export const CheckCard = ({ check }: { check: CheckRow }) => (
   <Link href={`/check/${check.id}`} className="panel group flex flex-col p-5 transition-colors hover:border-accent">
     <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0"><p className="truncate font-display text-2xl leading-tight font-semibold">{check.symbol ?? check.name ?? shortAddress(check.address)}</p><p className="mt-1 font-mono text-[13px] text-ink-3">{shortAddress(check.address)}</p></div>
+      <div className="min-w-0"><p className="truncate font-display text-2xl leading-tight font-semibold">{check.symbol ?? check.name ?? "Unnamed contract"}</p><p className="mt-1 font-mono text-[13px] text-ink-3">{shortAddress(check.address)}</p></div>
       <SourceTag status={check.sourceStatus} />
     </div>
     <div className="my-5"><VerdictBar {...check} /></div>

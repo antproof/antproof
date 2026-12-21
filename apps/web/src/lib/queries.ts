@@ -7,10 +7,10 @@ import { getServer } from "./server";
 
 export type FeedItem = { id: string; kind: "check" | "change" | "record"; at: string; chainId: number; address: string; title: string; detail: string; href: string };
 
-export const label = (row: { symbol?: string | null; name?: string | null; address: string }) => row.symbol ?? row.name ?? `${row.address.slice(0, 6)}…${row.address.slice(-4)}`;
+export const label = (row: { symbol?: string | null; name?: string | null; address: string }) => row.symbol ?? row.name ?? "Unnamed contract";
 
 export async function latestChecks(take = 6, where: { chainId?: number; address?: string } = {}) {
-  return getServer().db.analysis.findMany({ where: { status: "DONE", ...where }, orderBy: { finishedAt: "desc" }, distinct: ["chainId", "address", "skillId"], take, select: checkSummary });
+  return getServer().db.analysis.findMany({ where: { status: "DONE", skillId: { not: "source-match" }, ...where }, orderBy: { finishedAt: "desc" }, distinct: ["chainId", "address"], take, select: checkSummary });
 }
 
 export async function getFeed(take = 14): Promise<FeedItem[]> {
@@ -75,8 +75,20 @@ export async function getContract(chainId: number, address: Address) {
   return { checks, changes, proofs, imports, listing };
 }
 
+const BUCKET_MS = 15 * 60_000;
+const BLOCKS_PER_SAMPLE = 20;
+
 export async function getNetwork(chainId: number) {
   const samples = await getServer().db.networkSample.findMany({ where: { chainId, timestamp: { gt: new Date(Date.now() - 86_400_000) } }, orderBy: { timestamp: "asc" } });
-  const step = Math.max(1, Math.floor(samples.length / 96));
-  return samples.filter((_, i) => i % step === 0 || i === samples.length - 1).map((s) => ({ at: s.timestamp.toISOString(), block: s.blockNumber.toString(), txPerBlock: s.txCount / 20, gasPerBlock: Number(s.gasUsed) / 20, baseFeeGwei: Number(s.baseFeeWei) / 1e9 }));
+  // Live samples are denser than the backfill, so both are averaged into equal time buckets.
+  const buckets = new Map<number, typeof samples>();
+  for (const sample of samples) {
+    const slot = Math.floor(sample.timestamp.getTime() / BUCKET_MS);
+    buckets.set(slot, [...(buckets.get(slot) ?? []), sample]);
+  }
+  return [...buckets.values()].map((group) => {
+    const last = group.at(-1)!;
+    const mean = (pick: (s: typeof last) => number) => group.reduce((sum, s) => sum + pick(s), 0) / group.length;
+    return { at: last.timestamp.toISOString(), block: last.blockNumber.toString(), txPerBlock: mean((s) => s.txCount / BLOCKS_PER_SAMPLE), gasPerBlock: mean((s) => Number(s.gasUsed) / BLOCKS_PER_SAMPLE), baseFeeGwei: mean((s) => Number(s.baseFeeWei) / 1e9) };
+  });
 }

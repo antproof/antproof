@@ -52,7 +52,7 @@ export function CommunitySubmit({ proofId }: { proofId?: string }) {
   };
   const message = error ?? record.error ?? (parsed && "error" in parsed ? parsed.error : null);
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_1fr]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.5fr_1fr]">
       <div className="panel p-3"><label htmlFor="result" className="sr-only">Result JSON</label><textarea id="result" value={text} onChange={(e) => setText(e.target.value)} rows={18} spellCheck={false} placeholder='{ "schema": "antproof.result/1", … }' className="w-full resize-y rounded-xl bg-transparent p-3 font-mono text-[13px] leading-6 placeholder:text-ink-3" /></div>
       <div className="panel halftone p-5 sm:p-6">
         <h2 className="text-2xl">{valid ? "Ready to record" : "What happens next"}</h2>

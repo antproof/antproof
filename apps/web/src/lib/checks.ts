@@ -55,6 +55,8 @@ export async function attestCheck(id: string, submitter: Address) {
   return { proof, deadline, signature, recorder: deployment.contracts.recorder.address, chainId: deployment.chainId };
 }
 
+export const isAttester = (address: string) => privateKeyToAccount(env().ATTESTER_PRIVATE_KEY).address.toLowerCase() === address.toLowerCase();
+
 export const compareChecks = (before: AnalysisResult, after: AnalysisResult) => diffResults(before, after);
 
 export async function findProof(id: Hex) {

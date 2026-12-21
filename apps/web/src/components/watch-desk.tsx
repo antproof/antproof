@@ -17,11 +17,11 @@ export function WatchDesk({ skills, preset }: { skills: { id: string; name: stri
   const remove = useMutation({ mutationFn: (id: string) => api(`/api/watches/${id}`, { method: "DELETE" }), onSuccess: refresh });
   const test = useMutation({ mutationFn: (id: string) => post(`/api/watches/${id}`, {}), onSuccess: refresh });
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.5fr]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_1.5fr]">
       <form className="panel grid gap-4 p-5 sm:p-6" onSubmit={(e) => { e.preventDefault(); add.mutate(new FormData(e.currentTarget)); }}>
         <h2 className="text-2xl">New watch</h2>
         <label className="text-sm text-ink-2">Contract<input name="address" required defaultValue={preset.address} placeholder="0x…" className="field mt-1 font-mono text-[13px]" spellCheck={false} /></label>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="text-sm text-ink-2">Network<select name="chainId" defaultValue={preset.chainId} className="field mt-1"><option value={4663}>Mainnet</option><option value={46630}>Testnet</option></select></label>
           <label className="text-sm text-ink-2">Every<select name="intervalMinutes" className="field mt-1" defaultValue={360}><option value={60}>1 hour</option><option value={360}>6 hours</option><option value={1440}>24 hours</option></select></label>
         </div>

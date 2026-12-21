@@ -17,7 +17,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
     <Wrap>
       <PageHead title="State of the chain" note={`Block samples from the last 24 hours on ${chainName(chainId)}, next to what ${count(stats.contracts)} checked contracts say about control.`}><div className="flex gap-2"><ButtonLink small href="/network" tone={chainId === 4663 ? "accent" : "plain"}>Mainnet</ButtonLink><ButtonLink small href="/network?chain=46630" tone={chainId === 46630 ? "accent" : "plain"}>Testnet</ButtonLink></div></PageHead>
       {samples.length > 2 ? (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="lg:col-span-3"><LineChart title="Transactions per block" points={points("txPerBlock")} height={260} digits={1} /></div>
           <div className="lg:col-span-2"><LineChart title="Gas used per block" points={points("gasPerBlock")} height={200} digits={0} /></div>
           <LineChart title="Base fee, gwei" points={points("baseFeeGwei")} height={200} digits={4} />

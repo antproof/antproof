@@ -9,7 +9,7 @@ import { RuleList } from "@/components/rule-list";
 import { Share } from "@/components/share";
 import { DigestBars, Slip } from "@/components/slip";
 import { ButtonLink, Facts, Notice, TextLink, Wrap } from "@/components/ui";
-import { findProof } from "@/lib/checks";
+import { findProof, isAttester } from "@/lib/checks";
 import { chainName, count, shortAddress, when } from "@/lib/format";
 import { hashInput } from "@/lib/inputs";
 import { getServer } from "@/lib/server";
@@ -41,7 +41,7 @@ export default async function ProofPage(props: Props) {
     ["Transaction", <Hash key="2" value={proof.txHash} chainId={deployment.chainId} kind="tx" />],
     ["Recorded in", <Hash key="3" value={proof.blockNumber.toString()} chainId={deployment.chainId} kind="block" />],
     ["Recorded at", when(proof.recordedAt)],
-    ["Submitter", <Hash key="4" value={proof.submitter} chainId={deployment.chainId} />],
+    ["Submitter", isAttester(proof.submitter) ? "ANTPROOF" : <Hash key="4" value={proof.submitter} chainId={deployment.chainId} />],
     ["Contract", <Hash key="5" value={proof.target} chainId={proof.targetChainId} />],
     ["Contract network", chainName(proof.targetChainId)],
     ["Inspected block", <Hash key="6" value={proof.inspectedBlock.toString()} chainId={proof.targetChainId} kind="block" />],
@@ -52,7 +52,7 @@ export default async function ProofPage(props: Props) {
   ];
   return (
     <Wrap className="pt-10 sm:pt-14">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
           <span className={official ? "stamp inline-block text-accent-ink dark:mix-blend-normal" : "stamp inline-block text-ink-2 dark:mix-blend-normal"}>{official ? "Official" : "Community"}</span>
           <h1 className="mt-6 text-[44px] [overflow-wrap:anywhere] sm:text-[68px]">{name} is on the record</h1>
@@ -62,7 +62,7 @@ export default async function ProofPage(props: Props) {
         </div>
         <div className="mx-auto w-full max-w-[340px] drop-shadow-[0_14px_22px_rgb(23_19_15/0.18)]">{result && proof.analysis ? <Slip data={slipData(result, proof.resultDigest, true)} /> : <div className="slip"><p className="font-display text-2xl font-semibold">{name}</p><p className="mt-2 text-sm">Community digest</p><div className="mt-5"><DigestBars digest={proof.resultDigest} height={90} /></div></div>}</div>
       </div>
-      <div className="mt-12 grid items-start gap-6 lg:grid-cols-2">
+      <div className="mt-12 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <div className="panel p-5 sm:p-6"><h2 className="mb-2 text-2xl">The onchain record</h2><Facts rows={rows} /></div>
         <div className="space-y-6">
           <DigestVerifier proofId={proof.id} digest={proof.resultDigest} checkId={proof.analysis?.id} />

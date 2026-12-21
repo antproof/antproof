@@ -114,7 +114,7 @@ export default function SealScene({ onReady }: { onReady: () => void }) {
       camera.updateProjectionMatrix();
       const visible = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
       seal.scale.setScalar(Math.min((visible * camera.aspect * 0.8) / 3.2, (visible * 0.62) / 2.15));
-      seal.position.y = h > w ? visible * 0.12 : visible * 0.05;
+      seal.position.y = h > w ? visible * (w < 480 ? 0.22 : 0.12) : visible * 0.05;
       draw();
     };
 

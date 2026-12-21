@@ -26,7 +26,7 @@ export function json(value: unknown, init?: ResponseInit): Response {
   return Response.json(plain(value), init);
 }
 
-const MAX_BODY = 512 * 1024;
+export const MAX_BODY = 512 * 1024;
 
 export async function readBody<T extends z.ZodType>(request: Request, schema: T): Promise<z.output<T>> {
   const text = await request.text();
