@@ -1,0 +1,195 @@
+"use client";
+import { useEffect, useRef } from "react";
+import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
+import { ANT_PATH, LINK_PATH } from "@/lib/logo";
+import { STAMP_EVENT } from "@/lib/stamp";
+
+const FIELD = /* glsl */ `
+  varying vec2 vUv; uniform float uTime, uRipple; uniform vec2 uRes, uPointer; uniform vec3 uBase, uDot, uLit;
+  float wave(vec2 p) { return sin(p.x * 2.1 + uTime * .22) + sin(p.y * 2.7 - uTime * .17) + sin((p.x + p.y) * 1.6 + uTime * .13) + sin(length(p - vec2(.6, -.2)) * 4.2 - uTime * .3); }
+  void main() {
+    vec2 px = vUv * uRes; float cell = 9.0; vec2 id = floor(px / cell); vec2 local = fract(px / cell) - .5;
+    vec2 p = (id * cell / uRes.y - vec2(.5 * uRes.x / uRes.y, .5)) * 2.0;
+    float v = wave(p) * .125 + .5;
+    float d = distance(id * cell, uPointer * uRes) / uRes.y;
+    v += smoothstep(.34, .0, d) * .34;
+    float ring = distance(p, vec2(.0, .0)); v += (1. - uRipple) * smoothstep(.16, .0, abs(ring - uRipple * 2.6)) * .9;
+    float r = clamp(v, .06, .98) * .56;
+    float a = smoothstep(r, r - .1, length(local));
+    gl_FragColor = vec4(mix(uBase, mix(uDot, uLit, smoothstep(.62, 1.05, v)), a), 1.0);
+  }`;
+
+function shapesOf(path: string) {
+  const { paths } = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${path}"/></svg>`);
+  return paths.flatMap((p) => SVGLoader.createShapes(p));
+}
+
+function solid(shapes: THREE.Shape[], depth: number, bevel: number) {
+  const geometry = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 7, curveSegments: 20 });
+  geometry.translate(-627, -653, 0);
+  geometry.scale(0.0034, -0.0034, 0.0034);
+  // Mirroring Y flips winding, so triangles are reversed to keep normals outward.
+  const position = geometry.getAttribute("position");
+  for (let i = 0; i < position.count; i += 3) {
+    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
+    position.setXYZ(i, position.getX(i + 1), position.getY(i + 1), position.getZ(i + 1));
+    position.setXYZ(i + 1, x, y, z);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+export default function SealScene({ onReady }: { onReady: () => void }) {
+  const host = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = host.current!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    } catch {
+      return;
+    }
+    renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 768 ? 1.5 : 1.75));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    element.append(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+    camera.position.z = 11;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    const environment = pmrem.fromScene(room, 0.03).texture;
+    scene.environment = environment;
+    scene.environmentIntensity = 0.55;
+
+    const key = new THREE.DirectionalLight("#fff3e2", 3.1);
+    key.position.set(-4, 6, 8);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.radius = 7;
+    Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
+    scene.add(key);
+
+    const uniforms = {
+      uTime: { value: 8 }, uRipple: { value: 1 }, uRes: { value: new THREE.Vector2(1, 1) }, uPointer: { value: new THREE.Vector2(-1, -1) },
+      uBase: { value: new THREE.Color("#d66f47").convertLinearToSRGB() }, uDot: { value: new THREE.Color("#a94a26").convertLinearToSRGB() }, uLit: { value: new THREE.Color("#7c2f14").convertLinearToSRGB() },
+    };
+    const field = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, .999, 1.); }", fragmentShader: FIELD, depthWrite: false }));
+    field.frustumCulled = false;
+    field.renderOrder = -1;
+    scene.add(field);
+
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ color: "#3a1206", opacity: 0.42 }));
+    shadow.position.z = -0.75;
+    shadow.receiveShadow = true;
+    scene.add(shadow);
+
+    const glaze = new THREE.MeshPhysicalMaterial({ color: "#f3e9db", roughness: 0.34, clearcoat: 0.85, clearcoatRoughness: 0.16, sheen: 0.2 });
+    const ink = new THREE.MeshPhysicalMaterial({ color: "#15110e", roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.1 });
+    const seal = new THREE.Group();
+    shapesOf(LINK_PATH).forEach((shape, i) => {
+      const link = new THREE.Mesh(solid([shape], 74, 24), glaze);
+      link.position.z = i ? 0.05 : -0.05;
+      link.castShadow = link.receiveShadow = true;
+      seal.add(link);
+    });
+    const ant = new THREE.Mesh(solid(shapesOf(ANT_PATH), 88, 9), ink);
+    ant.castShadow = true;
+    ant.position.z = 0.04;
+    seal.add(ant);
+    scene.add(seal);
+
+    const resize = () => {
+      const { clientWidth: w, clientHeight: h } = element;
+      renderer.setSize(w, h);
+      uniforms.uRes.value.set(w, h);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      const visible = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
+      seal.scale.setScalar(Math.min((visible * camera.aspect * 0.8) / 3.2, (visible * 0.62) / 2.15));
+      seal.position.y = h > w ? visible * 0.12 : visible * 0.05;
+      draw();
+    };
+
+    const target = { x: -0.18, y: 0.32 };
+    let press = 0;
+    let frame = 0;
+    let last = 0;
+    const draw = () => renderer.render(scene, camera);
+    const tick = (now: number) => {
+      const delta = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      uniforms.uTime.value += delta;
+      uniforms.uRipple.value = Math.min(1, uniforms.uRipple.value + delta * 0.95);
+      press = Math.max(0, press - delta * 1.9);
+      const push = Math.sin(Math.min(1, press) * Math.PI);
+      seal.rotation.x += (target.x - seal.rotation.x) * Math.min(1, delta * 5);
+      seal.rotation.y += (target.y + Math.sin(uniforms.uTime.value * 0.4) * 0.05 - seal.rotation.y) * Math.min(1, delta * 5);
+      seal.position.z = -push * 0.62;
+      ant.rotation.z += delta * (0.12 + push * 5);
+      draw();
+      frame = requestAnimationFrame(tick);
+    };
+    const start = () => {
+      if (still || frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+
+    const move = (event: PointerEvent) => {
+      const box = element.getBoundingClientRect();
+      const x = (event.clientX - box.left) / box.width;
+      const y = (event.clientY - box.top) / box.height;
+      uniforms.uPointer.value.set(x, 1 - y);
+      target.y = THREE.MathUtils.clamp((x - 0.5) * 1.1, -0.6, 0.6);
+      target.x = THREE.MathUtils.clamp((y - 0.5) * 0.8, -0.45, 0.45);
+    };
+    const stamp = () => {
+      press = 1;
+      uniforms.uRipple.value = 0;
+    };
+    const seen = new IntersectionObserver(([entry]) => (entry!.isIntersecting && !document.hidden ? start() : stop()));
+    const visibility = () => (document.hidden ? stop() : start());
+    const sized = new ResizeObserver(resize);
+    seen.observe(element);
+    sized.observe(element);
+    addEventListener("pointermove", move, { passive: true });
+    addEventListener(STAMP_EVENT, stamp);
+    element.addEventListener("click", stamp);
+    document.addEventListener("visibilitychange", visibility);
+    resize();
+    onReady();
+
+    return () => {
+      stop();
+      seen.disconnect();
+      sized.disconnect();
+      removeEventListener("pointermove", move);
+      removeEventListener(STAMP_EVENT, stamp);
+      document.removeEventListener("visibilitychange", visibility);
+      scene.traverse((node) => {
+        if (!(node instanceof THREE.Mesh)) return;
+        node.geometry.dispose();
+        (node.material as THREE.Material).dispose();
+      });
+      environment.dispose();
+      room.dispose();
+      pmrem.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, [onReady]);
+
+  return <div ref={host} className="absolute inset-0 [&>canvas]:block" />;
+}

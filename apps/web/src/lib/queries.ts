@@ -1,0 +1,82 @@
+import "server-only";
+import { countVerdicts, type AnalysisResult, type Verdict } from "@antproof/engine/client";
+import { SKILLS } from "@antproof/engine/skills";
+import type { Address } from "viem";
+import { checkSummary } from "./checks";
+import { getServer } from "./server";
+
+export type FeedItem = { id: string; kind: "check" | "change" | "record"; at: string; chainId: number; address: string; title: string; detail: string; href: string };
+
+export const label = (row: { symbol?: string | null; name?: string | null; address: string }) => row.symbol ?? row.name ?? `${row.address.slice(0, 6)}…${row.address.slice(-4)}`;
+
+export async function latestChecks(take = 6, where: { chainId?: number; address?: string } = {}) {
+  return getServer().db.analysis.findMany({ where: { status: "DONE", ...where }, orderBy: { finishedAt: "desc" }, distinct: ["chainId", "address", "skillId"], take, select: checkSummary });
+}
+
+export async function getFeed(take = 14): Promise<FeedItem[]> {
+  const { db } = getServer();
+  const [checks, changes, proofs] = await Promise.all([
+    db.analysis.findMany({ where: { status: "DONE" }, orderBy: { finishedAt: "desc" }, take, select: checkSummary }),
+    db.change.findMany({ orderBy: { createdAt: "desc" }, take, include: { analysis: { select: { symbol: true, name: true } } } }),
+    db.proof.findMany({ orderBy: { recordedAt: "desc" }, take, include: { analysis: { select: { symbol: true, name: true } } } }),
+  ]);
+  return [
+    ...checks.map((c): FeedItem => ({ id: c.id, kind: "check", at: c.finishedAt!.toISOString(), chainId: c.chainId, address: c.address, title: label(c), detail: verdictLine(c), href: `/check/${c.id}` })),
+    ...changes.map((c): FeedItem => ({ id: c.id, kind: "change", at: c.createdAt.toISOString(), chainId: c.chainId, address: c.address, title: label({ ...c.analysis, address: c.address }), detail: `${c.field}: ${short(c.before)} to ${short(c.after)}`, href: `/contract/${c.chainId}/${c.address}` })),
+    ...proofs.map((p): FeedItem => ({ id: p.id, kind: "record", at: p.recordedAt.toISOString(), chainId: p.targetChainId, address: p.target, title: label({ ...p.analysis, address: p.target }), detail: `${p.label === "OFFICIAL" ? "Official" : "Community"} proof recorded in block ${Number(p.blockNumber).toLocaleString("en-US")}`, href: `/proof/${p.id}` })),
+  ].sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, take);
+}
+
+const short = (value: string) => (value.length > 26 ? `${value.slice(0, 14)}…` : value);
+const verdictLine = (c: { passCount: number; failCount: number; unknownCount: number; errorCount: number }) =>
+  [[c.passCount, "pass"], [c.failCount, "fail"], [c.unknownCount, "unknown"], [c.errorCount, "error"]].filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(", ");
+
+export async function getStats() {
+  const { db } = getServer();
+  const [contracts, totals, proofs, changes] = await Promise.all([
+    db.analysis.findMany({ where: { status: "DONE" }, distinct: ["chainId", "address"], select: { id: true } }),
+    db.analysis.aggregate({ where: { status: "DONE" }, _count: true, _sum: { passCount: true, failCount: true, unknownCount: true, naCount: true, errorCount: true } }),
+    db.proof.count(),
+    db.change.count(),
+  ]);
+  const sum = totals._sum;
+  return { contracts: contracts.length, checks: totals._count, verdicts: (sum.passCount ?? 0) + (sum.failCount ?? 0) + (sum.unknownCount ?? 0) + (sum.naCount ?? 0) + (sum.errorCount ?? 0), proofs, changes, rules: new Set(SKILLS.flatMap((s) => s.rules.map((r) => r.id))).size };
+}
+
+export type RuleStat = { id: string; title: string; question: string; limitation: string; counts: Record<Verdict, number>; examples: { label: string; verdict: Verdict; href: string }[] };
+
+export async function getRuleStats(): Promise<RuleStat[]> {
+  const rows = await getServer().db.analysis.findMany({ where: { status: "DONE" }, orderBy: { finishedAt: "desc" }, distinct: ["chainId", "address", "skillId"], take: 300, select: { id: true, address: true, chainId: true, name: true, symbol: true, result: true } });
+  const stats = new Map<string, RuleStat>();
+  for (const skill of SKILLS) for (const rule of skill.rules) stats.set(rule.id, { id: rule.id, title: rule.title, question: rule.question, limitation: rule.limitation, counts: countVerdicts({ rules: [] }), examples: [] });
+  const seen = new Set<string>();
+  for (const row of rows) {
+    for (const rule of (row.result as unknown as AnalysisResult).rules) {
+      const stat = stats.get(rule.id);
+      const key = `${row.chainId}:${row.address}:${rule.id}`;
+      if (!stat || seen.has(key)) continue;
+      seen.add(key);
+      stat.counts[rule.verdict]++;
+      if (stat.examples.length < 4 && ["PASS", "FAIL"].includes(rule.verdict)) stat.examples.push({ label: label(row), verdict: rule.verdict, href: `/check/${row.id}` });
+    }
+  }
+  return [...stats.values()].filter((s) => s.counts.PASS + s.counts.FAIL + s.counts.UNKNOWN > 0);
+}
+
+export async function getContract(chainId: number, address: Address) {
+  const { db } = getServer();
+  const [checks, changes, proofs, imports, listing] = await Promise.all([
+    db.analysis.findMany({ where: { chainId, address, status: "DONE" }, orderBy: { finishedAt: "desc" }, take: 50, select: checkSummary }),
+    db.change.findMany({ where: { chainId, address }, orderBy: { createdAt: "desc" }, take: 50 }),
+    db.proof.findMany({ where: { targetChainId: chainId, target: address }, orderBy: { recordedAt: "desc" }, take: 50 }),
+    db.sourceImport.findMany({ where: { chainId, address }, orderBy: { createdAt: "desc" }, take: 5 }),
+    db.listing.findUnique({ where: { chainId_address: { chainId, address } } }),
+  ]);
+  return { checks, changes, proofs, imports, listing };
+}
+
+export async function getNetwork(chainId: number) {
+  const samples = await getServer().db.networkSample.findMany({ where: { chainId, timestamp: { gt: new Date(Date.now() - 86_400_000) } }, orderBy: { timestamp: "asc" } });
+  const step = Math.max(1, Math.floor(samples.length / 96));
+  return samples.filter((_, i) => i % step === 0 || i === samples.length - 1).map((s) => ({ at: s.timestamp.toISOString(), block: s.blockNumber.toString(), txPerBlock: s.txCount / 20, gasPerBlock: Number(s.gasUsed) / 20, baseFeeGwei: Number(s.baseFeeWei) / 1e9 }));
+}
