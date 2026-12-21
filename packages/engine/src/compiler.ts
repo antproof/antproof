@@ -72,7 +72,7 @@ export async function compileSolidity(version: string, input: StandardInput): Pr
   const args = ["--max-old-space-size=1024", "--stack-size=4000", ...(script.endsWith(".ts") ? ["--import", "tsx"] : []), script, compiler];
   return new Promise((resolve, reject) => {
     // The child gets no inherited environment, so secrets never reach third-party source.
-    const child = spawn(process.execPath, args, { env: { PATH: process.env.PATH ?? "" }, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(process.execPath, args, { env: { PATH: process.env.PATH ?? "", NODE_ENV: "production" }, stdio: ["pipe", "pipe", "pipe"] });
     const out: Buffer[] = [];
     let bytes = 0;
     let stderr = "";

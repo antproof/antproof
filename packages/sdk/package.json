@@ -1,0 +1,20 @@
+{
+  "name": "@antproof/sdk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --format=esm --minify --target=es2022 --outfile=../../apps/web/public/antproof-sdk.js",
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "viem": "^2.58.14"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

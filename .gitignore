@@ -6,7 +6,7 @@ node_modules/
 *.key
 *.keystore
 credentials*.json
-docs/
+/docs/
 .next/
 .turbo/
 dist/
@@ -19,3 +19,4 @@ generated/
 *.tsbuildinfo
 .DS_Store
 packages/protocol/deployments/local.json
+*.tsbuildinfo
