@@ -1,0 +1,9 @@
+{
+  "name": "@antproof/protocol",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": { "typecheck": "tsc -p ." },
+  "dependencies": { "viem": "^2.58.14", "zod": "^4.6.7" },
+  "devDependencies": { "typescript": "~5.9.3" }
+}

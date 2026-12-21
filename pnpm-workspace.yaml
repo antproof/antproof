@@ -3,6 +3,8 @@ packages:
   - apps/*
   - packages/*
 allowBuilds:
+  "@prisma/engines": true
+  prisma: true
   esbuild: true
   keccak: false
   secp256k1: false

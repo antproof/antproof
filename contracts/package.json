@@ -2,7 +2,12 @@
   "name": "@antproof/contracts",
   "private": true,
   "type": "module",
-  "scripts": { "build": "hardhat build", "test": "hardhat test", "typecheck": "tsc -p ." },
+  "scripts": {
+    "build": "hardhat build",
+    "test": "hardhat test",
+    "typecheck": "tsc -p .",
+    "export-abi": "hardhat run scripts/export-abi.ts"
+  },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
     "@openzeppelin/contracts": "5.6.1",
@@ -11,6 +16,7 @@
     "@types/node": "^24.0.0",
     "hardhat": "^3.25.0",
     "typescript": "~5.9.3",
-    "viem": "^2.58.14"
+    "viem": "^2.58.14",
+    "@antproof/engine": "workspace:*"
   }
 }

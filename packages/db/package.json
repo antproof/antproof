@@ -1,0 +1,14 @@
+{
+  "name": "@antproof/db",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./client": "./generated/client.ts" },
+  "scripts": {
+    "build": "prisma generate",
+    "typecheck": "tsc -p .",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy"
+  },
+  "dependencies": { "@prisma/adapter-pg": "7.10.1", "@prisma/client": "7.10.1" },
+  "devDependencies": { "@types/node": "^24.0.0", "prisma": "7.10.1", "typescript": "~5.9.3" }
+}

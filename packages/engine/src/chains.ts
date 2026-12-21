@@ -24,5 +24,5 @@ export type ChainId = keyof typeof chains;
 export const isChainId = (id: number): id is ChainId => id in chains;
 
 export function createChainClient(chainId: ChainId, rpcUrl?: string): PublicClient {
-  return createPublicClient({ chain: chains[chainId], transport: http(rpcUrl, { batch: { batchSize: 40, wait: 8 }, retryCount: 3, timeout: 15_000 }) });
+  return createPublicClient({ chain: chains[chainId], transport: http(rpcUrl, { batch: { batchSize: 20, wait: 8 }, retryCount: 5, retryDelay: 250, timeout: 15_000 }) });
 }

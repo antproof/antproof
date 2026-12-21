@@ -1,4 +1,4 @@
-import { BaseError, HttpRequestError, LimitExceededRpcError, TimeoutError, getAddress, isAddressEqual, keccak256, parseAbi, size, slice, stringToHex, zeroAddress, zeroHash, type Address, type Hex, type PublicClient } from "viem";
+import { BaseError, HttpRequestError, RpcRequestError, TimeoutError, getAddress, isAddressEqual, keccak256, parseAbi, size, slice, stringToHex, zeroAddress, zeroHash, type Address, type Hex, type PublicClient } from "viem";
 import { codeHash, minimalProxyTarget, readBytecode, type BytecodeFacts } from "./bytecode.ts";
 import type { Actor, Inspection, ProxyKind, RoleHolder } from "./types.ts";
 
@@ -47,10 +47,14 @@ export type ChainView = {
   read<T>(address: Address, functionName: string, args?: readonly unknown[]): Promise<T | null>;
 };
 
+const EXECUTION_FAILURE = /revert|invalid opcode|invalid jump|out of gas|stack (under|over)flow/i;
+
+// Only a proven execution failure counts as "function absent". viem reports some RPC faults as reverts.
 export function isTransportFailure(error: unknown): boolean {
   if (!(error instanceof BaseError)) return true;
-  const transport = error.walk((e) => e instanceof HttpRequestError || e instanceof TimeoutError || e instanceof LimitExceededRpcError);
-  return transport !== null || /historical state|missing trie node/.test(error.message);
+  if (error.walk((e) => e instanceof HttpRequestError || e instanceof TimeoutError)) return true;
+  const rpc = error.walk((e) => e instanceof RpcRequestError) as RpcRequestError | null;
+  return rpc !== null && !EXECUTION_FAILURE.test(rpc.details);
 }
 
 export function viewAt(client: PublicClient, blockNumber: bigint): ChainView {

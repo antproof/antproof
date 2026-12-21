@@ -18,3 +18,4 @@ playwright-report/
 generated/
 *.tsbuildinfo
 .DS_Store
+packages/protocol/deployments/local.json

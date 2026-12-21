@@ -1,7 +1,9 @@
+import { HttpRequestError, RpcRequestError } from "viem";
 import { describe, expect, it } from "vitest";
 import { compileSolidity } from "../src/compiler.ts";
 import { compareCode, minimalProxyTarget, readBytecode, splitMetadata } from "../src/bytecode.ts";
 import { canonicalJson, packVerdicts, unpackVerdicts } from "../src/digest.ts";
+import { isTransportFailure } from "../src/inspect.ts";
 import { buildGraph } from "../src/graph.ts";
 import { RULES, runRule, type RuleContext } from "../src/rules.ts";
 import { SKILLS } from "../src/skills.ts";
@@ -86,4 +88,15 @@ describe("digest", () => {
     expect(unpackVerdicts(packVerdicts({ rules }))).toEqual({ PASS: 2, FAIL: 1, UNKNOWN: 1, NOT_APPLICABLE: 0, ERROR: 0 });
   });
   it("gives every skill its own hash", () => expect(new Set(SKILLS.map((s) => s.hash)).size).toBe(SKILLS.length));
+});
+
+describe("read failures", () => {
+  const url = "https://rpc.example";
+  const rpcError = (code: number, message: string) => new RpcRequestError({ body: {}, url, error: { code, message } });
+  it("treats only execution failures as an absent function", () => {
+    expect(isTransportFailure(rpcError(3, "execution reverted"))).toBe(false);
+    expect(isTransportFailure(rpcError(-32603, "internal error"))).toBe(true);
+    expect(isTransportFailure(rpcError(-32000, "historical state is not available"))).toBe(true);
+    expect(isTransportFailure(new HttpRequestError({ url, status: 429 }))).toBe(true);
+  });
 });

@@ -16,6 +16,7 @@ export default defineConfig({
       url: "https://rpc.testnet.chain.robinhood.com",
       accounts: [configVariable("DEPLOYER_PRIVATE_KEY")],
     },
+    localFork: { type: "http", chainId: 46630, url: "http://127.0.0.1:8547", accounts: "remote" },
     robinhoodMainnet: {
       type: "http",
       chainId: 4663,

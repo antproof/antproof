@@ -1,8 +1,8 @@
-import { getAddress, type Address, type PublicClient } from "viem";
+import { getAddress, size, type Address, type Hex, type PublicClient } from "viem";
 import { createChainClient, type ChainId } from "./chains.ts";
 import { buildGraph } from "./graph.ts";
 import { inspectContract, upgradeable, viewAt } from "./inspect.ts";
-import { matchSource } from "./match.ts";
+import { matchSource, type MatchResult } from "./match.ts";
 import { RULES, runRule } from "./rules.ts";
 import type { Skill } from "./skills.ts";
 import { fetchSource } from "./source.ts";
@@ -26,8 +26,8 @@ export async function analyze({ chainId, address, skill, client = createChainCli
   const implementation = inspection.proxy.implementation;
   const [targetMatch, implementationMatch] = await Promise.all([
     // A minimal proxy has no source of its own.
-    matchSource(target, code, inspection.proxy.kind === "minimal" ? null : await fetchSource(chainId, target)),
-    implementation ? fetchSource(chainId, implementation).then((bundle) => matchSource(implementation, effectiveCode, bundle)) : null,
+    inspection.proxy.kind === "minimal" ? matchSource(target, code, null) : matchWithTemplates(client, chainId, target, code),
+    implementation ? matchWithTemplates(client, chainId, implementation, effectiveCode) : null,
   ]);
   const logic = implementationMatch ?? targetMatch;
   const sourceStatus = combineStatus(inspection, targetMatch.report.status, implementationMatch?.report.status ?? null);
@@ -48,6 +48,21 @@ export async function analyze({ chainId, address, skill, client = createChainCli
     source: { status: sourceStatus, target: targetMatch.report, implementation: implementationMatch?.report ?? null },
     rules,
   };
+}
+
+// Factories deploy identical code for every launch. A published sibling is evidence only if it recompiles to this code.
+const TEMPLATES: Record<ChainId, Address[]> = { 46630: [], 4663: ["0x90851e72e9AaabDF4C0EF799C9d4713D56Eb1385"] };
+
+async function matchWithTemplates(client: PublicClient, chainId: ChainId, address: Address, code: Hex): Promise<MatchResult> {
+  const own = await matchSource(address, code, await fetchSource(chainId, address));
+  if (own.report.status !== "UNAVAILABLE") return own;
+  for (const template of TEMPLATES[chainId]) {
+    if (size((await client.getCode({ address: template })) ?? "0x") !== size(code)) continue;
+    const bundle = await fetchSource(chainId, template);
+    const twin = await matchSource(address, code, bundle && { ...bundle, creationBytecode: null });
+    if (twin.report.status === "EXACT_MATCH") return { ...twin, report: { ...twin.report, note: `${twin.report.note} The source is published at ${template}, which runs the same code.` } };
+  }
+  return own;
 }
 
 function combineStatus(inspection: Inspection, target: SourceStatus, implementation: SourceStatus | null): SourceStatus {

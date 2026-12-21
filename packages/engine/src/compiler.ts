@@ -58,7 +58,7 @@ export type CompileOutput = {
   sources?: Record<string, { ast?: AstNode }>;
 };
 
-const childPath = () => process.env.ANTPROOF_COMPILE_CHILD ?? fileURLToPath(new URL("./compile-child.ts", import.meta.url));
+const childPath = () => fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "./compile-child.ts" : "./compile-child.mjs", import.meta.url));
 
 export async function compileSolidity(version: string, input: StandardInput): Promise<CompileOutput> {
   const compiler = await compilerFile(version);

@@ -1,0 +1,250 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../generated"
+  importFileExtension    = "ts"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AnalysisStatus {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+
+enum AnalysisOrigin {
+  WEB
+  MCP
+  API
+  WATCH
+  SEED
+}
+
+model Analysis {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  chainId       Int
+  address       String         @db.VarChar(42)
+  skillId       String
+  skillVersion  String
+  origin        AnalysisOrigin
+  status        AnalysisStatus @default(QUEUED)
+  step          String         @default("queued")
+  error         String?
+  attempts      Int            @default(0)
+  createdAt     DateTime       @default(now())
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  blockNumber   BigInt?
+  blockTime     DateTime?
+  result        Json?
+  digest        String?        @db.VarChar(66)
+  name          String?
+  symbol        String?
+  proxyKind     String?
+  sourceStatus  String?
+  passCount     Int            @default(0)
+  failCount     Int            @default(0)
+  unknownCount  Int            @default(0)
+  naCount       Int            @default(0)
+  errorCount    Int            @default(0)
+  previousId    String?        @db.Uuid
+  previous      Analysis?      @relation("Recheck", fields: [previousId], references: [id])
+  rechecks      Analysis[]     @relation("Recheck")
+  changes       Change[]
+  proofs        Proof[]
+  reports       CommunityReport[]
+  listings      Listing[]
+
+  @@index([status, createdAt])
+  @@index([chainId, address, skillId, createdAt])
+  @@index([digest])
+}
+
+model Change {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  analysisId String   @db.Uuid
+  analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  chainId    Int
+  address    String   @db.VarChar(42)
+  field      String
+  before     String
+  after      String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([chainId, address])
+}
+
+enum ProofLabel {
+  OFFICIAL
+  COMMUNITY
+}
+
+model Proof {
+  id             String     @id @db.VarChar(66)
+  label          ProofLabel
+  submitter      String     @db.VarChar(42)
+  target         String     @db.VarChar(42)
+  targetChainId  Int
+  inspectedBlock BigInt
+  skillKey       String     @db.VarChar(66)
+  skillHash      String     @db.VarChar(66)
+  analyzer       String
+  sourceHash     String     @db.VarChar(66)
+  runtimeHash    String     @db.VarChar(66)
+  resultDigest   String     @db.VarChar(66)
+  verdicts       BigInt
+  txHash         String     @db.VarChar(66)
+  logIndex       Int
+  blockNumber    BigInt
+  recordedAt     DateTime
+  analysisId     String?    @db.Uuid
+  analysis       Analysis?  @relation(fields: [analysisId], references: [id])
+  report         CommunityReport?
+
+  @@index([recordedAt])
+  @@index([targetChainId, target])
+  @@index([txHash])
+  @@index([resultDigest])
+}
+
+model SkillVersion {
+  key         String   @id @db.VarChar(66)
+  skillId     String
+  version     String
+  contentHash String   @db.VarChar(66)
+  active      Boolean  @default(true)
+  txHash      String   @db.VarChar(66)
+  blockNumber BigInt
+  publishedAt DateTime
+}
+
+model Receipt {
+  txHash      String   @db.VarChar(66)
+  logIndex    Int
+  agent       String   @db.VarChar(42)
+  inputHash   String   @db.VarChar(66)
+  outputHash  String   @db.VarChar(66)
+  tool        String
+  blockNumber BigInt
+  recordedAt  DateTime
+
+  @@id([txHash, logIndex])
+  @@index([recordedAt])
+}
+
+model Cursor {
+  id    String @id
+  block BigInt
+}
+
+enum ReportStatus {
+  PENDING
+  AGREES
+  DIFFERS
+  FAILED
+}
+
+model CommunityReport {
+  proofId    String       @id @db.VarChar(66)
+  proof      Proof        @relation(fields: [proofId], references: [id], onDelete: Cascade)
+  result     Json
+  status     ReportStatus @default(PENDING)
+  detail     String?
+  analysisId String?      @db.Uuid
+  analysis   Analysis?    @relation(fields: [analysisId], references: [id])
+  createdAt  DateTime     @default(now())
+}
+
+model Watch {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  owner           String     @db.VarChar(42)
+  chainId         Int
+  address         String     @db.VarChar(42)
+  skillId         String
+  intervalMinutes Int
+  webhookUrl      String?
+  webhookSecret   String
+  active          Boolean    @default(true)
+  nextRunAt       DateTime   @default(now())
+  lastAnalysisId  String?    @db.Uuid
+  createdAt       DateTime   @default(now())
+  deliveries      Delivery[]
+
+  @@unique([owner, chainId, address, skillId])
+  @@index([active, nextRunAt])
+}
+
+model Delivery {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  watchId       String    @db.Uuid
+  watch         Watch     @relation(fields: [watchId], references: [id], onDelete: Cascade)
+  event         String
+  payload       Json
+  attempts      Int       @default(0)
+  statusCode    Int?
+  deliveredAt   DateTime?
+  nextAttemptAt DateTime? @default(now())
+  createdAt     DateTime  @default(now())
+
+  @@index([nextAttemptAt])
+}
+
+enum ListingStatus {
+  PENDING
+  LISTED
+  REJECTED
+}
+
+model Listing {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  chainId     Int
+  address     String        @db.VarChar(42)
+  name        String        @db.VarChar(60)
+  category    String
+  description String        @db.VarChar(280)
+  website     String?
+  submitter   String        @db.VarChar(42)
+  status      ListingStatus @default(PENDING)
+  reason      String?
+  analysisId  String?       @db.Uuid
+  analysis    Analysis?     @relation(fields: [analysisId], references: [id])
+  createdAt   DateTime      @default(now())
+
+  @@unique([chainId, address])
+  @@index([status, createdAt])
+}
+
+model SourceImport {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  chainId      Int
+  address      String         @db.VarChar(42)
+  repository   String
+  commit       String         @db.VarChar(40)
+  status       AnalysisStatus @default(QUEUED)
+  error        String?
+  matched      Int            @default(0)
+  total        Int            @default(0)
+  files        Json?
+  createdAt    DateTime       @default(now())
+  finishedAt   DateTime?
+
+  @@index([status, createdAt])
+  @@index([chainId, address])
+}
+
+model NetworkSample {
+  chainId     Int
+  blockNumber BigInt
+  timestamp   DateTime
+  txCount     Int
+  gasUsed     BigInt
+  baseFeeWei  BigInt
+
+  @@id([chainId, blockNumber])
+  @@index([chainId, timestamp])
+}

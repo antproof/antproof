@@ -8,3 +8,4 @@ export { matchSource } from "./match.ts";
 export { fetchSource, hashSources } from "./source.ts";
 export { compareCode, splitMetadata, readBytecode, codeHash } from "./bytecode.ts";
 export { RULES, describeActor, finalActor } from "./rules.ts";
+export * from "./diff.ts";
