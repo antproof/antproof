@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import hre from "hardhat";
 import { upgrades } from "@openzeppelin/hardhat-upgrades/viem";
 import { SKILLS } from "@antproof/engine";
-import { formatEther, getAddress, isAddress, type Address, type Hex } from "viem";
+import { encodeFunctionData, formatEther, getAddress, isAddress, type Address, type Hex } from "viem";
 
 const EXPECTED_CHAINS: Record<string, number> = { robinhoodTestnet: 46630, robinhoodMainnet: 4663, localFork: 46630 };
 const TIMELOCK_DELAY: Record<string, bigint> = { robinhoodTestnet: 3600n, robinhoodMainnet: 86_400n, localFork: 3600n };
@@ -31,10 +31,17 @@ const { contract: timelock, deploymentTransaction: timelockTx } = await viem.sen
   if (receipt.status !== "success") throw new Error("Timelock deployment reverted");
   return sent;
 });
-const registry = await api.deployProxy("AntProofRegistry", [timelock.address, admin], { kind: "uups" });
-const recorder = await api.deployProxy("AntProofRecorder", [timelock.address, getAddress(attester), registry.address], { kind: "uups" });
+// The plugin checks upgrade safety. The proxy comes from our own build, so the explorer can verify it with the same compiler settings.
+async function deployUups(name: "AntProofRegistry" | "AntProofRecorder", args: Address[]): Promise<{ address: Address; implementation: Address }> {
+  const implementation = getAddress(String(await api.deployImplementation(name, { kind: "uups" })));
+  const data = encodeFunctionData({ abi: (await hre.artifacts.readArtifact(name)).abi, functionName: "initialize", args: args as never });
+  const proxy = await viem.deployContract("ERC1967Proxy", [implementation, data]);
+  return { address: getAddress(proxy.address), implementation };
+}
+const registry = await deployUups("AntProofRegistry", [timelock.address, admin]);
+const recorder = await deployUups("AntProofRecorder", [timelock.address, getAddress(attester), registry.address]);
 
-const reg = await viem.getContractAt("AntProofRegistry", registry.address as Address);
+const reg = await viem.getContractAt("AntProofRegistry", registry.address);
 for (const skill of SKILLS) {
   const hash = await reg.write.publishSkill([skill.id, skill.version, skill.hash]);
   await client.waitForTransactionReceipt({ hash });
@@ -52,8 +59,8 @@ const deployment = {
   startBlock,
   timelockDelay: Number(delay),
   contracts: {
-    registry: { name: "AntProofRegistry", address: getAddress(registry.address), implementation: await api.erc1967.getImplementationAddress(registry.address), txHash: await creationTx(registry.address as Address) },
-    recorder: { name: "AntProofRecorder", address: getAddress(recorder.address), implementation: await api.erc1967.getImplementationAddress(recorder.address), txHash: await creationTx(recorder.address as Address) },
+    registry: { name: "AntProofRegistry", ...registry, txHash: await creationTx(registry.address) },
+    recorder: { name: "AntProofRecorder", ...recorder, txHash: await creationTx(recorder.address) },
     timelock: { name: "AntProofTimelock", address: getAddress(timelock.address), implementation: null, txHash: timelockTx.hash },
   },
 };

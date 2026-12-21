@@ -303,6 +303,9 @@ importers:
       '@nomicfoundation/hardhat-toolbox-viem':
         specifier: ^5.0.7
         version: 5.0.7(dc40b6af349e4e5d982f0ef13e1e0d61)
+      '@nomicfoundation/hardhat-verify':
+        specifier: ^3.1.6
+        version: 3.1.6(hardhat@3.25.0(bufferutil@4.2.0)(utf-8-validate@5.0.10))
       '@openzeppelin/contracts':
         specifier: 5.6.1
         version: 5.6.1
