@@ -1,6 +1,7 @@
 import { HttpRequestError, RpcRequestError } from "viem";
 import { describe, expect, it } from "vitest";
 import { compileSolidity } from "../src/compiler.ts";
+import { linkLibraries } from "../src/match.ts";
 import { compareCode, minimalProxyTarget, readBytecode, splitMetadata } from "../src/bytecode.ts";
 import { canonicalJson, packVerdicts, unpackVerdicts } from "../src/digest.ts";
 import { isTransportFailure } from "../src/inspect.ts";
@@ -77,6 +78,14 @@ describe("bytecode", () => {
     expect(compareCode(`0x${one}`, `0x${two}`)).toBe("code");
     expect(compareCode(`0x${one}`, `0x60006000${two}`)).toBe("none");
     expect(readBytecode(`0x${one}`).selectors.has("0xa9059cbb")).toBe(true);
+  });
+
+  it("fills library placeholders from the deployed code and nothing else", () => {
+    const library = "ab".repeat(20);
+    const hole = `__$${"c".repeat(34)}$__`;
+    expect(linkLibraries(`6001${hole}6002`, `0x6001${library}6002`)).toBe(`0x6001${library}6002`);
+    expect(linkLibraries(`6001${hole}6002`, `0x6001${library}6003`)).toBe(`0x6001${library}6002`);
+    expect(linkLibraries(`6001${hole}`, "0x6001")).toBe(`0x6001${"0".repeat(40)}`);
   });
   it("reads minimal proxy targets", () => expect(minimalProxyTarget(`0x363d3d373d3d3d363d73${"11".repeat(20)}5af43d82803e903d91602b57fd5bf3`)).toBe("0x1111111111111111111111111111111111111111"));
 });

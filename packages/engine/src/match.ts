@@ -42,10 +42,12 @@ export async function matchSource(address: Address, deployed: Hex, bundle: Sourc
     const reason = output.errors?.find((e) => e.severity === "error")?.message ?? "the contract was not in the compiler output";
     return { report: { ...base, status: "FAILED", note: `Recompile failed: ${reason}` }, output: null, path: null };
   }
-  const compiledRuntime: Hex = `0x${runtime.object}`;
-  const runtimeMatch = compareCode(compiledRuntime, deployed, Object.values(runtime.immutableReferences ?? {}).flat());
+  const compiledRuntime = linkLibraries(runtime.object, deployed);
+  const masked = Object.values(runtime.immutableReferences ?? {}).flat();
+  if (LIBRARY_GUARD.test(compiledRuntime)) masked.push({ start: 1, length: 20 });
+  const runtimeMatch = compareCode(compiledRuntime, deployed, masked);
   const creation = compiled?.evm?.bytecode?.object;
-  const creationMatch = bundle.creationBytecode && creation ? compareCreation(`0x${creation}`, bundle.creationBytecode, bundle.constructorArgs) : "unchecked";
+  const creationMatch = bundle.creationBytecode && creation ? compareCreation(linkLibraries(creation, bundle.creationBytecode), bundle.creationBytecode, bundle.constructorArgs) : "unchecked";
   return {
     report: {
       ...base,
@@ -63,6 +65,12 @@ export async function matchSource(address: Address, deployed: Hex, bundle: Sourc
     path,
   };
 }
+
+// A deployed library starts with PUSH20 <own address>, which the compiler leaves as zeros.
+const LIBRARY_GUARD = /^0x73(00){20}3014/;
+
+// solc leaves a 40-character placeholder for each external library; the chain holds the linked address.
+export const linkLibraries = (object: string, onchain: Hex): Hex => `0x${object.replace(/__.{38}/g, (hole, at: number) => onchain.slice(at + 2, at + 42).padEnd(hole.length, "0"))}`;
 
 function compareCreation(compiled: Hex, onchain: Hex, args: Hex): "exact" | "code" | "none" {
   for (const candidate of [compiled, concat([compiled, args])]) {
