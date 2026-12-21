@@ -1,0 +1,24 @@
+[Unit]
+Description=ANTPROOF worker (%i)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=antproof
+WorkingDirectory=/srv/antproof/%i/current/worker
+EnvironmentFile=/srv/antproof/%i/.env
+Environment=NODE_ENV=production SOLC_CACHE_DIR=/srv/antproof/%i/solc
+# The worker never signs, so it does not receive the signing key.
+UnsetEnvironment=ATTESTER_PRIVATE_KEY SESSION_SECRET
+ExecStart=/usr/bin/env node main.mjs
+Restart=always
+RestartSec=5
+MemoryMax=2G
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/antproof/%i
+
+[Install]
+WantedBy=multi-user.target
