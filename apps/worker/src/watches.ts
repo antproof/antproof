@@ -4,7 +4,7 @@ import { lookup } from "node:dns/promises";
 import { request } from "node:https";
 import { BlockList, isIP } from "node:net";
 import type { AnalysisResult, FieldChange } from "@antproof/engine";
-import { resultDigest } from "@antproof/engine";
+import { findSkill, resultDigest } from "@antproof/engine";
 import { db, errorText, log } from "./context.ts";
 import { env } from "./env.ts";
 
@@ -23,7 +23,7 @@ export function isPublicAddress(address: string): boolean {
 export async function scheduleWatches(): Promise<void> {
   const due = await db.watch.findMany({ where: { active: true, nextRunAt: { lte: new Date() } }, take: 20 });
   for (const watch of due) {
-    const analysis = await db.analysis.create({ data: { chainId: watch.chainId, address: watch.address, skillId: watch.skillId, skillVersion: "1.0.0", origin: "WATCH" } });
+    const analysis = await db.analysis.create({ data: { chainId: watch.chainId, address: watch.address, skillId: watch.skillId, skillVersion: findSkill(watch.skillId)?.version ?? "unknown", origin: "WATCH" } });
     await db.watch.update({ where: { id: watch.id }, data: { lastAnalysisId: analysis.id, nextRunAt: new Date(Date.now() + watch.intervalMinutes * 60_000) } });
   }
 }

@@ -1,4 +1,5 @@
 import { parseAbiItem, type Address } from "viem";
+import { findSkill } from "@antproof/engine";
 import { db, log, targetClients } from "./context.ts";
 
 const TESTNET: [Address, string][] = [
@@ -19,7 +20,7 @@ export async function seedAnalyses(): Promise<void> {
   if (await db.analysis.count({ where: { origin: "SEED" } })) return;
   const head = await targetClients[4663].getBlockNumber();
   const launches = await targetClients[4663].getLogs({ address: PONS_FACTORY, event: launched, fromBlock: head - 400_000n, toBlock: head });
-  const row = (chainId: number, address: string, skillId: string) => ({ chainId, address, skillId, skillVersion: "1.0.0", origin: "SEED" as const });
+  const row = (chainId: number, address: string, skillId: string) => ({ chainId, address, skillId, skillVersion: findSkill(skillId)?.version ?? "unknown", origin: "SEED" as const });
   await db.analysis.createMany({
     data: [
       ...TESTNET.map(([address, skill]) => row(46630, address, skill)),

@@ -1,7 +1,7 @@
 import { encodeFunctionData, formatUnits, parseAbi, toFunctionSelector, zeroAddress, type Address } from "viem";
 import type { BytecodeFacts } from "./bytecode.ts";
 import type { ContractGraph, EntryPoint } from "./graph.ts";
-import { isTransportFailure, upgradeable, type ChainView } from "./inspect.ts";
+import { classifyActor, isTransportFailure, upgradeable, type ChainView } from "./inspect.ts";
 import type { Actor, Evidence, Inspection, RuleResult, SourceStatus, Verdict } from "./types.ts";
 
 export type RuleContext = {
@@ -178,11 +178,11 @@ const upgradeDelay: Rule = {
   id: "upgrade.delay",
   title: "Upgrades wait in public",
   question: "Is there a delay between announcing an upgrade and running it?",
-  limitation: "Detects OpenZeppelin TimelockController holders. Custom delay logic inside a proxy is reported as unknown.",
-  check({ inspection }) {
+  limitation: "Detects OpenZeppelin TimelockController holders, through owner() or AccessControl roles. Custom delay logic inside a proxy is reported as unknown.",
+  async check({ inspection, view }) {
     const { proxy, roles } = inspection;
     if (!upgradeable(proxy.kind)) return outcome("NOT_APPLICABLE", "The target is not an upgradeable proxy.");
-    if (!proxy.authority) return outcome("UNKNOWN", "Upgrade rights are not exposed through owner().", roles.holders.slice(0, MAX_LISTED).map((h) => ({ kind: "event", label: h.name, value: h.holder })));
+    if (!proxy.authority) return roleDelay(view, roles);
     const last = finalActor(proxy.authority);
     const evidence: Evidence[] = [{ kind: "call", label: "Upgrade authority", value: describeActor(proxy.authority) }];
     if (last.kind === "none") return outcome("NOT_APPLICABLE", "Nobody holds upgrade rights.", evidence);
@@ -191,6 +191,17 @@ const upgradeDelay: Rule = {
     return outcome("UNKNOWN", "The upgrade authority is a contract without a recognized delay.", evidence);
   },
 };
+
+// Without owner(), upgrade rights sit behind roles. The admin role can grant any role, so it always reaches upgrades.
+async function roleDelay(view: ChainView, roles: Inspection["roles"]): Promise<Outcome> {
+  if (!roles.supported || !roles.complete || !roles.holders.length) return outcome("UNKNOWN", "Upgrade rights are not exposed through owner().", roles.holders.slice(0, MAX_LISTED).map((h) => ({ kind: "event", label: h.name, value: h.holder })));
+  const holders = await Promise.all(roles.holders.map(async (h) => ({ ...h, actor: await classifyActor(view, h.holder) })));
+  const evidence = holders.slice(0, MAX_LISTED).map((h): Evidence => ({ kind: "event", label: h.name, value: describeActor(h.actor) }));
+  const delays = holders.map((h) => (h.actor.kind === "timelock" ? (h.actor.delaySeconds ?? 0) : 0));
+  if (delays.every((d) => d > 0)) return outcome("PASS", `Every role sits behind a timelock. Upgrades wait at least ${formatDelay(Math.min(...delays))}.`, evidence);
+  if (holders.some((h) => /^(DEFAULT_ADMIN_ROLE|UPGRADER_ROLE)$/.test(h.name) && h.actor.kind !== "timelock")) return outcome("FAIL", "An admin role is held directly, so upgrades need no delay.", evidence);
+  return outcome("UNKNOWN", "Some roles are held outside a timelock, and the role that gates upgrades is not named.", evidence);
+}
 
 type Knob = { point: EntryPoint; variable: string; type: string };
 
@@ -254,7 +265,7 @@ const permanentCode: Rule = {
   id: "code.permanent",
   title: "Contract cannot self-destruct",
   question: "Can the code remove itself?",
-  limitation: "Walks opcodes in the deployed runtime, skipping PUSH data and the metadata trailer.",
+  limitation: "Walks reachable opcodes in the deployed runtime, skipping PUSH data, bytes after a halt and the metadata trailer.",
   check: ({ facts }) => {
     const evidence: Evidence[] = [{ kind: "bytecode", label: "SELFDESTRUCT", value: facts.hasSelfdestruct ? "present" : "absent" }];
     return facts.hasSelfdestruct ? outcome("UNKNOWN", "A SELFDESTRUCT byte is present. It may be reachable code or embedded data.", evidence) : outcome("PASS", "The deployed code has no SELFDESTRUCT opcode.", evidence);

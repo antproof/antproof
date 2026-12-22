@@ -2,17 +2,23 @@ import { getAddress, hexToBytes, keccak256, size, slice, type Address, type Hex 
 
 const PUSH1 = 0x60;
 const PUSH32 = 0x7f;
+// STOP, JUMP, RETURN, REVERT, INVALID, SELFDESTRUCT
+const HALTS = new Set([0x00, 0x56, 0xf3, 0xfd, 0xfe, 0xff]);
 
 export type BytecodeFacts = { selectors: Set<string>; hasDelegatecall: boolean; hasSelfdestruct: boolean; hasCallcode: boolean };
 
 export function readBytecode(code: Hex): BytecodeFacts {
   const bytes = hexToBytes(splitMetadata(code).code);
   const facts: BytecodeFacts = { selectors: new Set(), hasDelegatecall: false, hasSelfdestruct: false, hasCallcode: false };
+  // Bytes after a halting opcode and before the next JUMPDEST can never execute: they are data, not code.
+  let reachable = true;
   for (let i = 0; i < bytes.length; i++) {
     const op = bytes[i]!;
-    if (op === 0xf4) facts.hasDelegatecall = true;
-    if (op === 0xf2) facts.hasCallcode = true;
-    if (op === 0xff) facts.hasSelfdestruct = true;
+    if (op === 0x5b) reachable = true;
+    if (reachable && op === 0xf4) facts.hasDelegatecall = true;
+    if (reachable && op === 0xf2) facts.hasCallcode = true;
+    if (reachable && op === 0xff) facts.hasSelfdestruct = true;
+    if (HALTS.has(op)) reachable = false;
     if (op < PUSH1 || op > PUSH32) continue;
     const width = op - PUSH1 + 1;
     if (width <= 4 && isSelectorCompare(bytes, i + 1 + width)) {

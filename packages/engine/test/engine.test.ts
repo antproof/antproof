@@ -87,6 +87,12 @@ describe("bytecode", () => {
     expect(linkLibraries(`6001${hole}6002`, `0x6001${library}6003`)).toBe(`0x6001${library}6002`);
     expect(linkLibraries(`6001${hole}`, "0x6001")).toBe(`0x6001${"0".repeat(40)}`);
   });
+  it("ignores opcode bytes that cannot execute", () => {
+    expect(readBytecode("0x6000ff").hasSelfdestruct).toBe(true); // PUSH1 0, SELFDESTRUCT
+    expect(readBytecode("0x60ff00").hasSelfdestruct).toBe(false); // 0xff is PUSH data
+    expect(readBytecode("0x00fff4").hasSelfdestruct).toBe(false); // after STOP, before any JUMPDEST
+    expect(readBytecode("0xfe5bff").hasSelfdestruct).toBe(true); // a JUMPDEST makes it reachable again
+  });
   it("reads minimal proxy targets", () => expect(minimalProxyTarget(`0x363d3d373d3d3d363d73${"11".repeat(20)}5af43d82803e903d91602b57fd5bf3`)).toBe("0x1111111111111111111111111111111111111111"));
 });
 
@@ -108,4 +114,16 @@ describe("read failures", () => {
     expect(isTransportFailure(rpcError(-32000, "historical state is not available"))).toBe(true);
     expect(isTransportFailure(new HttpRequestError({ url, status: 429 }))).toBe(true);
   });
+});
+
+describe("upgrade.delay through roles", () => {
+  const LOCK = "0x00000000000000000000000000000000000000B2";
+  const view = { code: async (a: string) => (a === LOCK ? "0x60" : "0x"), read: async (a: string, fn: string) => (a === LOCK && fn === "getMinDelay" ? 86400n : null) };
+  const run = async (holders: { name: string; holder: string }[]) => {
+    const inspection = { proxy: { kind: "uups", implementation: OWNER }, roles: { supported: true, complete: true, holders } };
+    return (await runRule(RULES["upgrade.delay"]!, { inspection, view } as unknown as RuleContext)).verdict;
+  };
+  it("passes when every role holder is a timelock", async () => expect(await run([{ name: "DEFAULT_ADMIN_ROLE", holder: LOCK }])).toBe("PASS"));
+  it("fails when a wallet holds the admin role", async () => expect(await run([{ name: "DEFAULT_ADMIN_ROLE", holder: OWNER }])).toBe("FAIL"));
+  it("stays unknown when another role sits with a wallet", async () => expect(await run([{ name: "DEFAULT_ADMIN_ROLE", holder: LOCK }, { name: "PUBLISHER_ROLE", holder: OWNER }])).toBe("UNKNOWN"));
 });

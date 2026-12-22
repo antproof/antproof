@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Prisma } from "@antproof/db";
-import { fetchSource, inspectContract, isChainId, viewAt, type AnalysisResult } from "@antproof/engine";
+import { fetchSource, findSkill, inspectContract, isChainId, viewAt, type AnalysisResult } from "@antproof/engine";
 import type { Address } from "viem";
 import { z } from "zod";
 import { db, errorText, log, targetClients } from "./context.ts";
@@ -10,7 +10,7 @@ const verdictMap = (result: AnalysisResult) => new Map(result.rules.map((r) => [
 
 async function analysisFor(row: { analysisId: string | null }, target: { chainId: number; address: string; skillId: string }): Promise<{ id: string; job: Finished | null }> {
   if (row.analysisId) return { id: row.analysisId, job: await db.analysis.findUnique({ where: { id: row.analysisId } }) };
-  const { id } = await db.analysis.create({ data: { ...target, skillVersion: "1.0.0", origin: "API" } });
+  const { id } = await db.analysis.create({ data: { ...target, skillVersion: findSkill(target.skillId)?.version ?? "unknown", origin: "API" } });
   return { id, job: null };
 }
 

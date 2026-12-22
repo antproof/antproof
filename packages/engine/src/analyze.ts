@@ -8,7 +8,7 @@ import type { Skill } from "./skills.ts";
 import { fetchSource } from "./source.ts";
 import type { AnalysisResult, Inspection, SourceStatus } from "./types.ts";
 
-export const ANALYZER_VERSION = "1.0.0";
+export const ANALYZER_VERSION = "1.1.0";
 
 export type AnalyzeOptions = { chainId: ChainId; address: Address; skill: Skill; client?: PublicClient; onStep?: (step: string) => void };
 
