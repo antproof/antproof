@@ -81,9 +81,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
             <p className="mt-6 max-w-[52ch] text-[18px] text-ink-2">No wallet needed to look. The check reads public state, and the example here is the live result for {featured.symbol}.</p>
             <ol className="mt-14 space-y-4">
               {[
-                { icon: FileCode2, title: "Rebuild the code", text: "The published source goes through the exact compiler it was built with. The output has to equal what is running.", tone: "bg-accent", dot: "var(--accent-deep)", proof: <div className="font-mono text-[15px] leading-7"><p className="text-ink-3">{(result.source.implementation ?? result.source.target).compilerVersion}</p><p className="truncate">{result.inspection.effectiveRuntimeHash}</p><p className="mt-2 font-sans font-medium text-pass-ink">{SOURCE_LABEL[result.source.status]}</p></div> },
-                { icon: ScanSearch, title: "Trace the power", text: "Each rule follows internal calls and storage writes from every public function, then names who is allowed to press the button.", tone: "bg-[#070607] dark:ring-1 dark:ring-line", dot: "#1c1a1c", proof: proven && <div><VerdictTag verdict="FAIL" /><p className="mt-2 text-xl font-medium">{proven.title}</p><p className="mt-1 font-mono text-[15px] text-ink-2 [overflow-wrap:anywhere]">{proven.evidence.at(-1)!.label}</p></div> },
-                { icon: Stamp, title: "Stamp the result", text: "A digest of the full result is recorded with the block, the skill hash and the analyzer version. Anyone can rebuild it and compare.", tone: "bg-accent", dot: "var(--accent-deep)", proof: <div><DigestBars digest={featured.digest} height={64} /><p className="mt-3 truncate font-mono text-[15px] text-ink-2">{featured.digest}</p></div> },
+                { icon: FileCode2, title: "Rebuild the code", text: "The published source goes through the exact compiler it was built with. The output has to equal what is running.", tone: "bg-[#524ae9]", dot: "#5a52ec", proof: <div className="font-mono text-[15px] leading-7"><p className="text-ink-3">{(result.source.implementation ?? result.source.target).compilerVersion}</p><p className="truncate">{result.inspection.effectiveRuntimeHash}</p><p className="mt-2 font-sans font-medium text-pass-ink">{SOURCE_LABEL[result.source.status]}</p></div> },
+                { icon: ScanSearch, title: "Trace the power", text: "Each rule follows internal calls and storage writes from every public function, then names who is allowed to press the button.", tone: "bg-accent", dot: "var(--accent-deep)", proof: proven && <div><VerdictTag verdict="FAIL" /><p className="mt-2 text-xl font-medium">{proven.title}</p><p className="mt-1 font-mono text-[15px] text-ink-2 [overflow-wrap:anywhere]">{proven.evidence.at(-1)!.label}</p></div> },
+                { icon: Stamp, title: "Stamp the result", text: "A digest of the full result is recorded with the block, the skill hash and the analyzer version. Anyone can rebuild it and compare.", tone: "bg-[#070607]", dot: "#1c1a1c", proof: <div><DigestBars digest={featured.digest} height={64} /><p className="mt-3 truncate font-mono text-[15px] text-ink-2">{featured.digest}</p></div> },
               ].map(({ icon: Icon, title, text, tone, dot, proof }, i) => (
                 <li key={title} className="grid grid-cols-1 gap-4 lg:grid-cols-[0.9fr_1.6fr] [&>*]:min-w-0">
                   <div className={cx("flex min-h-[360px] flex-col rounded-[40px] bg-surface p-8 sm:p-12 lg:min-h-[520px] dark:border dark:border-line", i % 2 === 1 && "lg:order-2")}>
@@ -157,12 +157,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       </Wrap>
 
       <Wrap className="pt-28 lg:pt-40">
-        <div className="relative mx-auto flex max-w-[1180px] flex-col items-center overflow-hidden rounded-[40px] bg-accent px-6 py-20 text-center text-white sm:px-16 sm:py-24" style={dots("var(--accent-deep)")}>
-          <Ant className="absolute -right-12 -bottom-16 size-[160px] rotate-12 text-[#070607] sm:size-[260px] lg:size-[320px]" />
-          <Ant className="absolute -top-14 -left-12 size-[120px] -rotate-12 text-[#070607] sm:size-[180px]" />
+        <div className="relative mx-auto flex max-w-[1180px] flex-col items-center overflow-hidden rounded-[40px] bg-[#524ae9] px-6 py-20 text-center text-white sm:px-16 sm:py-24" style={dots("#5a52ec")}>
+          <Ant className="absolute -right-12 -bottom-16 size-[160px] rotate-12 text-accent sm:size-[260px] lg:size-[320px]" />
+          <Ant className="absolute -top-14 -left-12 size-[120px] -rotate-12 text-accent sm:size-[180px]" />
           <h2 className="relative max-w-[14ch] text-[clamp(44px,4.6vw,88px)] capitalize">Got a contract? Get it stamped.</h2>
           <p className="relative mt-5 max-w-[44ch] text-[18px]">One address in, every rule answered with evidence, and a digest anyone can rebuild.</p>
-          <div className="relative mt-10 flex flex-wrap justify-center gap-3"><ButtonLink href="#main" tone="ink" large>Check a contract <ArrowDown size={18} className="rotate-180" /></ButtonLink><ButtonLink href="/directory" large className="text-white">Add it to the directory</ButtonLink></div>
+          <div className="relative mt-10 flex flex-wrap justify-center gap-3"><ButtonLink href="#main" tone="accent" large>Check a contract <ArrowDown size={18} className="rotate-180" /></ButtonLink><ButtonLink href="/directory" large className="text-white">Add it to the directory</ButtonLink></div>
         </div>
       </Wrap>
     </>

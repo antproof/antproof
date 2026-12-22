@@ -80,14 +80,14 @@ export default function SealScene({ onReady }: { onReady: () => void }) {
 
     const uniforms = {
       uTime: { value: 8 }, uRipple: { value: 1 }, uRes: { value: new THREE.Vector2(1, 1) }, uPointer: { value: new THREE.Vector2(-1, -1) },
-      uBase: { value: new THREE.Color("#d66f47").convertLinearToSRGB() }, uDot: { value: new THREE.Color("#b8532c").convertLinearToSRGB() }, uLit: { value: new THREE.Color("#f6f1ea").convertLinearToSRGB() },
+      uBase: { value: new THREE.Color("#524ae9").convertLinearToSRGB() }, uDot: { value: new THREE.Color("#d66f47").convertLinearToSRGB() }, uLit: { value: new THREE.Color("#f5f28e").convertLinearToSRGB() },
     };
     const field = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, .999, 1.); }", fragmentShader: FIELD, depthWrite: false }));
     field.frustumCulled = false;
     field.renderOrder = -1;
     scene.add(field);
 
-    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ color: "#4a1d0c", opacity: 0.42 }));
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ color: "#140e5c", opacity: 0.42 }));
     shadow.position.z = -0.75;
     shadow.receiveShadow = true;
     scene.add(shadow);

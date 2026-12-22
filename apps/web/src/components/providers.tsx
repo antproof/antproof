@@ -31,15 +31,6 @@ export function Providers({ site, children }: { site: SiteConfig; children: Reac
 
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-    const track = (event: PointerEvent) => {
-      const glass = (event.target as Element | null)?.closest?.<HTMLElement>(".glass");
-      if (!glass) return;
-      const box = glass.getBoundingClientRect();
-      glass.style.setProperty("--x", `${event.clientX - box.left}px`);
-      glass.style.setProperty("--y", `${event.clientY - box.top}px`);
-    };
-    document.addEventListener("pointermove", track, { passive: true });
-    return () => document.removeEventListener("pointermove", track);
   }, []);
 
   const toggle = () => {

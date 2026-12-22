@@ -25,7 +25,8 @@ export function Header() {
     setGoing(null);
   }, [path]);
   useEffect(() => {
-    const read = () => setScrolled(window.scrollY > 40);
+    // Two thresholds, so a scroll that rests near one edge does not flip the bar back and forth.
+    const read = () => setScrolled((was) => (was ? window.scrollY > 8 : window.scrollY > 40));
     read();
     window.addEventListener("scroll", read, { passive: true });
     return () => window.removeEventListener("scroll", read);
@@ -39,27 +40,27 @@ export function Header() {
   };
 
   return (
-    <header className="pointer-events-none sticky top-0 z-40 px-3 pt-6 sm:px-8 lg:px-14">
+    <header className="@container pointer-events-none sticky top-0 z-40 px-3 pt-6 sm:px-8 lg:px-14">
       <NavProgress />
-      {/* At the top the bar spans the page; once scrolled it gathers into a floating glass pill. It lifts with translate, not margin, so the page under it never reflows. */}
-      <div className={cx("pointer-events-auto relative mx-auto flex h-16 items-center gap-2 transition-[max-width,padding,translate] duration-500 ease-out", scrolled || open ? "-translate-y-3 max-w-[1240px] pr-2 pl-5" : "max-w-[1900px] px-0")}>
-        <span aria-hidden className={cx("glass-bar absolute inset-0 -z-10 rounded-full transition-opacity duration-500", scrolled || open ? "opacity-100" : "opacity-0")} />
-        <Link href="/" className="flex items-center gap-2.5"><Logo className="h-7" /><span className="font-display text-[17px] font-extrabold tracking-tight text-accent sm:text-[19px]">ANTPROOF</span></Link>
-        <nav aria-label="Main" className="hidden items-center gap-1 border-l border-dotted border-ink/40 pl-4 lg:ml-2 lg:flex">
-          {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className={cx("relative rounded-full px-3 py-1.5 transition-colors", lit(href) ? "text-ink" : "text-ink-2 hover:text-ink")}>{lit(href) && <motion.span layoutId="nav" className="glass-clear absolute inset-0 -z-10 rounded-full" />}{name}</Link>)}
+      {/* At the top the bar spans the page; once scrolled it gathers into a floating glass pill (see .bar in globals.css). */}
+      <div data-gathered={scrolled || open || undefined} className="bar pointer-events-auto relative mx-auto flex h-16 max-w-[1900px] items-center gap-2">
+        <span aria-hidden className="bar-glass glass-bar absolute inset-y-0 -z-10 rounded-full" />
+        <Link href="/" className="bar-start flex items-center gap-2.5"><Logo className="h-7" /><span className="font-display text-[17px] font-extrabold tracking-tight text-accent sm:text-[19px]">ANTPROOF</span></Link>
+        <nav aria-label="Main" className="bar-start hidden items-center gap-1 border-l border-dotted border-ink/40 pl-4 min-[1440px]:ml-2 min-[1440px]:flex">
+          {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className={cx("relative rounded-full px-2.5 py-1.5 transition-colors", lit(href) ? "text-ink" : "text-ink-2 hover:text-ink")}>{lit(href) && <motion.span layoutId="nav" className="glass-clear absolute inset-0 -z-10 rounded-full" />}{name}</Link>)}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="bar-end ml-auto flex items-center gap-2">
           <a href="https://x.com/AntProofTech" target="_blank" rel="noreferrer" aria-label="ANTPROOF on X" className="hidden size-10 place-items-center rounded-full transition-colors hover:bg-ink/[0.07] sm:grid"><svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden><path fill="currentColor" d={X_PATH} /></svg></a>
           <span className="hidden h-8 border-l border-dotted border-ink/40 sm:block" aria-hidden />
           <NetworkSwitch className="hidden sm:flex" />
           <Button className="glass-icon max-sm:h-10" onClick={toggle} aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}>{theme === "dark" ? <Sun size={18} strokeWidth={1.75} /> : <Moon size={18} strokeWidth={1.75} />}</Button>
           <WalletButton className="sm:h-12 sm:px-6 sm:text-base" />
-          <Button className="glass-icon max-sm:h-10 lg:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"}>{open ? <X size={18} /> : <Menu size={18} />}</Button>
+          <Button className="glass-icon max-sm:h-10 min-[1440px]:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"}>{open ? <X size={18} /> : <Menu size={18} />}</Button>
         </div>
       </div>
       <AnimatePresence>
         {open && (
-          <motion.nav aria-label="Mobile" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="panel pointer-events-auto absolute inset-x-3 top-[76px] grid grid-cols-2 gap-2 p-4 shadow-xl sm:inset-x-8 lg:hidden">
+          <motion.nav aria-label="Mobile" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="panel pointer-events-auto absolute inset-x-3 top-[76px] grid grid-cols-2 gap-2 p-4 shadow-xl sm:inset-x-8 min-[1440px]:hidden">
             <NetworkSwitch className="col-span-2 mb-2 flex justify-self-center sm:hidden" />
             {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className="pill-tab h-12 justify-center">{name}</Link>)}
           </motion.nav>

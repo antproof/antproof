@@ -13,6 +13,7 @@
   --accent: #d66f47;
   --accent-ink: #9f4327;
   --accent-deep: #b8532c;
+  --violet: #524ae9;
   --lemon: #f5f28e;
   --pass: #1f8a70;
   --pass-ink: #146350;
@@ -36,6 +37,7 @@
   --accent: #d66f47;
   --accent-ink: #e8957a;
   --accent-deep: #b8532c;
+  --violet: #6a63f0;
   --lemon: #f5f28e;
   --pass: #2fa08c;
   --pass-ink: #6fcab8;
@@ -64,6 +66,7 @@
   --color-fail: var(--fail);
   --color-fail-ink: var(--fail-ink);
   --color-mute: var(--mute);
+  --color-violet: var(--violet);
   --color-lemon: var(--lemon);
   --font-sans: var(--font-text), system-ui, sans-serif;
   --font-display: var(--font-head), system-ui, sans-serif;
@@ -108,7 +111,7 @@
   isolation: isolate;
   background: linear-gradient(180deg, rgb(255 255 255 / calc(var(--gloss) * 0.95)), rgb(255 255 255 / calc(var(--gloss) * 0.3)) 55%, rgb(255 255 255 / calc(var(--gloss) * 0.5))), var(--tint);
   backdrop-filter: blur(14px) saturate(1.4) brightness(1.04);
-  box-shadow: inset 0 1px 0.5px rgb(255 255 255 / calc(var(--gloss) * 1.3)), inset 0 -1px 0.5px rgb(255 255 255 / calc(var(--gloss) * 0.55)), inset 0 0 0 0.5px rgb(var(--shade) / 0.16), inset 0 -10px 16px -12px rgb(var(--shade) / 0.24), 0 1px 1px rgb(var(--shade) / 0.06), 0 10px 24px -12px rgb(var(--shade) / 0.32);
+  box-shadow: inset 0 1px 0.5px rgb(255 255 255 / calc(var(--gloss) * 1.3)), inset 0 -1px 0.5px rgb(255 255 255 / calc(var(--gloss) * 0.55)), inset 0 0 0 0.5px rgb(var(--shade) / 0.16), inset 0 -10px 16px -12px rgb(var(--shade) / 0.24), 0 1px 1px rgb(var(--shade) / 0.06), var(--drop, 0 10px 24px -12px rgb(var(--shade) / 0.32));
 }
 .glass::after, .glass-bar::after, .glass-clear::after, .pill-tab::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
@@ -123,13 +126,7 @@
   height: 48px; padding-inline: 24px; border-radius: 999px; border: 1px solid transparent; font-size: 16px; font-weight: 500; white-space: nowrap; color: var(--ink);
   transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
 }
-.glass::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; border-radius: inherit; transition: opacity 180ms var(--ease-out);
-  background: radial-gradient(70px circle at var(--x, 50%) var(--y, 0%), rgb(255 255 255 / 0.7), transparent 70%);
-}
-[data-theme="dark"] .glass:not(.glass-accent)::before { background: radial-gradient(70px circle at var(--x, 50%) var(--y, 0%), rgb(255 255 255 / 0.18), transparent 70%); }
-.glass:hover { transform: translateY(-1px); }
-.glass:hover::before { opacity: 1; }
+.glass:hover { transform: translateY(-2px); --drop: 0 16px 28px -12px rgb(var(--shade) / 0.42); }
 .glass:active { transform: scale(0.96); transition-duration: 90ms; box-shadow: inset 0 2px 8px rgb(var(--shade) / 0.22), inset 0 0 0 0.5px rgb(var(--shade) / 0.16); }
 .glass:disabled { opacity: 0.55; transform: none; }
 .glass-sm { height: 40px; padding-inline: 18px; font-size: 15px; }
@@ -139,6 +136,15 @@
 .glass-bar { --tint: color-mix(in srgb, var(--bg) 72%, transparent); }
 .glass-icon { aspect-ratio: 1; padding: 0; }
 
+/* Header bar. At the top it spans the page; once scrolled it gathers into a 1320px pill, the width its full row needs. The inline nav starts at 1440px, where that row fits. Only translate, scale and opacity animate, so no frame re-lays out the bar. --gap is how far each side travels: half the width the pill gives up. */
+.bar { --gap: calc((min(100cqw, 1900px) - min(100cqw, 1320px)) / 2); transition: translate 520ms var(--ease-out); }
+.bar-start, .bar-end { transition: translate 520ms var(--ease-out); }
+.bar-glass { inset-inline: var(--gap); opacity: 0; scale: 1.04 1; transition: opacity 360ms var(--ease-out), scale 520ms var(--ease-out); }
+.bar[data-gathered] { translate: 0 -12px; }
+.bar[data-gathered] .bar-start { translate: calc(var(--gap) + 20px) 0; }
+.bar[data-gathered] .bar-end { translate: calc(-1 * var(--gap) - 8px) 0; }
+.bar[data-gathered] .bar-glass { opacity: 1; scale: 1; }
+
 /* Pill tabs: clear glass, and the chosen one fills with the logo orange. */
 .pill-tab {
   position: relative; display: inline-flex; align-items: center; height: 40px; flex-shrink: 0; padding-inline: 18px; border-radius: 999px; font-size: 15px; color: var(--ink-2);
@@ -146,9 +152,8 @@
   &:hover { color: var(--ink); transform: translateY(-1px); }
   &:active { transform: scale(0.96); transition-duration: 90ms; }
 }
-/* Orange glass: the primary button and every chosen tab. Ink glass: buttons that sit on an orange surface. */
+/* Orange glass: the primary button and every chosen tab. */
 .glass-accent, .pill-tab:is([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], [aria-current="page"]) { --tint: color-mix(in srgb, var(--accent) 92%, transparent); --gloss: 0.14; color: #fff; }
-.glass-ink { --tint: rgb(7 6 7 / 0.82); --gloss: 0.12; color: #f2f1ee; }
 
 /* The hero cut-outs are page coloured, so on wide screens the page texture steps aside around the hero and fades back in below it. */
 @media (min-width: 64rem) {
