@@ -136,7 +136,9 @@ async function readRoles(view: ChainView, address: Address, facts: BytecodeFacts
   const windows: [bigint, bigint][] = [];
   for (let from = 0n; from <= view.blockNumber; from += LOG_WINDOW + 1n) windows.push([from, from + LOG_WINDOW > view.blockNumber ? view.blockNumber : from + LOG_WINDOW]);
   try {
-    const logs = (await Promise.all(windows.map(([fromBlock, toBlock]) => view.client.getLogs({ address, event: abi[11], fromBlock, toBlock })))).flat();
+    // One window at a time: public nodes rate-limit eth_getLogs per IP.
+    const logs = [];
+    for (const [fromBlock, toBlock] of windows) logs.push(...(await view.client.getLogs({ address, event: abi[11], fromBlock, toBlock })));
     const unique = new Map(logs.map((log) => [`${log.args.role}:${log.args.account}`, log.args as { role: Hex; account: Address }]));
     const checked = await Promise.all([...unique.values()].map(async ({ role, account }) => ((await view.read<boolean>(address, "hasRole", [role, account])) ? { role, name: ROLE_NAMES.get(role) ?? `${role.slice(0, 10)}…`, holder: account } : null)));
     const holders = checked.filter((h): h is RoleHolder => h !== null).sort((a, b) => (a.name + a.holder < b.name + b.holder ? -1 : 1));
