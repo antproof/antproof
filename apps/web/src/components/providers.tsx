@@ -17,7 +17,7 @@ export const useSite = () => useContext(Site)!;
 export const useTheme = () => useContext(ThemeContext);
 
 const WalletAvatar = ({ address, size }: { address: string; size: number }) => (
-  <span className="grid place-items-center bg-accent text-[#17130f]" style={{ width: size, height: size, rotate: `${parseInt(address.slice(2, 4), 16)}deg` }}><Ant className="size-3/5" /></span>
+  <span className="grid place-items-center bg-accent text-white" style={{ width: size, height: size, rotate: `${parseInt(address.slice(2, 4), 16)}deg` }}><Ant className="size-3/5" /></span>
 );
 
 export function Providers({ site, children }: { site: SiteConfig; children: ReactNode }) {
@@ -48,7 +48,7 @@ export function Providers({ site, children }: { site: SiteConfig; children: Reac
     localStorage.setItem("antproof-theme", next);
     setTheme(next);
   };
-  const kit = (theme === "dark" ? darkTheme : lightTheme)({ accentColor: theme === "dark" ? "#ff6a1f" : "#fc5000", accentColorForeground: "#070607", borderRadius: "large", fontStack: "system" });
+  const kit = (theme === "dark" ? darkTheme : lightTheme)({ accentColor: "#d66f47", accentColorForeground: "#fff", borderRadius: "large", fontStack: "system" });
   kit.fonts.body = "var(--font-text)";
   kit.colors.modalBackground = "var(--surface)";
   kit.colors.modalText = "var(--ink)";

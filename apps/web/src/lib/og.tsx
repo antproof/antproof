@@ -18,14 +18,14 @@ export async function ogImage({ title, line, check }: { title: string; line: str
   const slip = check && slipData(check.result, check.digest, check.recorded, 6);
   const bars = check?.digest.slice(2).split("").map((c) => parseInt(c, 16)) ?? [];
   return new ImageResponse(
-    <div style={{ width: "100%", height: "100%", display: "flex", background: "#d66f47", color: "#17130f", fontFamily: "Head", position: "relative" }}>
+    <div style={{ width: "100%", height: "100%", display: "flex", background: "#d66f47", color: "#fff", fontFamily: "Head", position: "relative" }}>
       <img src={dots} width={1200} height={630} style={{ position: "absolute", top: 0, left: 0 }} alt="" />
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 56, width: slip ? 720 : 1200 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 34, fontWeight: 600 }}><img src={mark} width={92} height={60} alt="" />ANTPROOF</div>
         <div style={{ display: "flex", flexDirection: "column" }}><div style={{ fontSize: title.length > 18 ? 84 : 104, fontWeight: 600, lineHeight: 0.98, letterSpacing: -3 }}>{title}</div><div style={{ fontSize: 32, marginTop: 24, maxWidth: slip ? 560 : 900, lineHeight: 1.3 }}>{line}</div></div>
       </div>
       {slip && (
-        <div style={{ position: "absolute", right: 56, top: 48, bottom: 0, width: 400, background: "#fffdf8", display: "flex", flexDirection: "column", padding: 30 }}>
+        <div style={{ position: "absolute", right: 56, top: 48, bottom: 0, width: 400, background: "#fffdf8", color: "#17130f", display: "flex", flexDirection: "column", padding: 30 }}>
           <div style={{ fontSize: 40, fontWeight: 600 }}>{slip.title.slice(0, 14)}</div>
           <div style={{ fontFamily: "Mono", fontSize: 17, color: "#71665a", marginTop: 4 }}>{`${check.result.skill.id}@${check.result.skill.version}`}</div>
           <div style={{ display: "flex", flexDirection: "column", marginTop: 20, paddingTop: 12, borderTop: "2px dashed #cfc5b8" }}>{slip.rules.map((r) => <div key={r.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 20, padding: "8px 0" }}><span>{r.title.length > 26 ? `${r.title.slice(0, 25)}…` : r.title}</span><span style={{ color: INK[r.verdict], fontWeight: 600 }}>{VERDICT_LABEL[r.verdict]}</span></div>)}</div>

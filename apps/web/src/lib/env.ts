@@ -9,6 +9,8 @@ const schema = z.object({
   PUBLIC_URL: z.url(),
   SESSION_SECRET: z.string().min(32),
   ATTESTER_PRIVATE_KEY: z.string().regex(/^0x[0-9a-fA-F]{64}$/).transform((v) => v as `0x${string}`),
+  TESTNET_URL: z.url().optional().or(z.literal("").transform(() => undefined)),
+  MAINNET_URL: z.url().optional().or(z.literal("").transform(() => undefined)),
   TOKEN_ADDRESS: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional().or(z.literal("").transform(() => undefined)),
 });
 

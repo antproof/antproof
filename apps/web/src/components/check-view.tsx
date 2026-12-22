@@ -101,7 +101,7 @@ function Progress({ check, retry, retrying }: { check: CheckPayload; retry: () =
         <p className="mt-4"><Hash value={check.address} chainId={check.chainId} full /></p>
         {failed && <div className="mt-6 flex gap-2"><Button tone="accent" onClick={retry} disabled={retrying}>Try again</Button><ButtonLink href="/">Use another address</ButtonLink></div>}
       </div>
-      {!failed && <ol className="panel halftone p-6 sm:p-8">{STEPS.map(([key, name], i) => <li key={key} className={cx("flex items-center gap-4 py-3 text-lg transition-colors", i < at ? "text-ink" : i === at ? "font-medium text-ink" : "text-ink-3")}><span className={cx("grid size-8 place-items-center rounded-lg", i <= at ? "bg-accent text-[#17130f]" : "bg-raised")}><Ant className="size-4" spin={i === at} /></span>{name}</li>)}</ol>}
+      {!failed && <ol className="panel halftone p-6 sm:p-8">{STEPS.map(([key, name], i) => <li key={key} className={cx("flex items-center gap-4 py-3 text-lg transition-colors", i < at ? "text-ink" : i === at ? "font-medium text-ink" : "text-ink-3")}><span className={cx("grid size-8 place-items-center rounded-lg", i <= at ? "bg-accent text-white" : "bg-raised")}><Ant className="size-4" spin={i === at} /></span>{name}</li>)}</ol>}
     </Wrap>
   );
 }

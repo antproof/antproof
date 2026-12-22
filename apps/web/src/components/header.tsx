@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useId, useState, type MouseEvent } from "react";
 import { X_PATH } from "@/lib/logo";
 import { Logo } from "./logo";
 import { NavProgress } from "./nav-progress";
@@ -16,7 +16,6 @@ const LINKS = [["/proofs", "Proofs"], ["/skills", "Skills"], ["/agents", "Agents
 export function Header() {
   const path = usePathname();
   const { theme, toggle } = useTheme();
-  const { chainLabel } = useSite();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   // The link the user just clicked lights up before the server answers.
@@ -45,14 +44,14 @@ export function Header() {
       {/* At the top the bar spans the page; once scrolled it gathers into a floating glass pill. It lifts with translate, not margin, so the page under it never reflows. */}
       <div className={cx("pointer-events-auto relative mx-auto flex h-16 items-center gap-2 transition-[max-width,padding,translate] duration-500 ease-out", scrolled || open ? "-translate-y-3 max-w-[1240px] pr-2 pl-5" : "max-w-[1900px] px-0")}>
         <span aria-hidden className={cx("glass-bar absolute inset-0 -z-10 rounded-full transition-opacity duration-500", scrolled || open ? "opacity-100" : "opacity-0")} />
-        <Link href="/" className="flex items-center gap-2.5"><Logo className="h-7" /><span className="font-display text-[17px] font-extrabold tracking-tight sm:text-[19px]">ANTPROOF</span></Link>
-        <span className="hidden rounded-full bg-lemon px-2.5 py-0.5 text-[13px] text-[#070607] sm:inline">{chainLabel}</span>
+        <Link href="/" className="flex items-center gap-2.5"><Logo className="h-7" /><span className="font-display text-[17px] font-extrabold tracking-tight text-accent sm:text-[19px]">ANTPROOF</span></Link>
         <nav aria-label="Main" className="hidden items-center gap-1 border-l border-dotted border-ink/40 pl-4 lg:ml-2 lg:flex">
-          {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className={cx("relative rounded-full px-3 py-1.5 transition-colors", lit(href) ? "text-ink" : "text-ink-2 hover:text-ink")}>{lit(href) && <motion.span layoutId="nav" className="absolute inset-0 -z-10 rounded-full bg-ink/[0.07]" />}{name}</Link>)}
+          {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className={cx("relative rounded-full px-3 py-1.5 transition-colors", lit(href) ? "text-ink" : "text-ink-2 hover:text-ink")}>{lit(href) && <motion.span layoutId="nav" className="glass-clear absolute inset-0 -z-10 rounded-full" />}{name}</Link>)}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <a href="https://x.com/AntProofTech" target="_blank" rel="noreferrer" aria-label="ANTPROOF on X" className="hidden size-10 place-items-center rounded-full transition-colors hover:bg-ink/[0.07] sm:grid"><svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden><path fill="currentColor" d={X_PATH} /></svg></a>
           <span className="hidden h-8 border-l border-dotted border-ink/40 sm:block" aria-hidden />
+          <NetworkSwitch className="hidden sm:flex" />
           <Button className="glass-icon max-sm:h-10" onClick={toggle} aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}>{theme === "dark" ? <Sun size={18} strokeWidth={1.75} /> : <Moon size={18} strokeWidth={1.75} />}</Button>
           <WalletButton className="sm:h-12 sm:px-6 sm:text-base" />
           <Button className="glass-icon max-sm:h-10 lg:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"}>{open ? <X size={18} /> : <Menu size={18} />}</Button>
@@ -61,10 +60,30 @@ export function Header() {
       <AnimatePresence>
         {open && (
           <motion.nav aria-label="Mobile" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="panel pointer-events-auto absolute inset-x-3 top-[76px] grid grid-cols-2 gap-2 p-4 shadow-xl sm:inset-x-8 lg:hidden">
+            <NetworkSwitch className="col-span-2 mb-2 flex justify-self-center sm:hidden" />
             {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className="pill-tab h-12 justify-center">{name}</Link>)}
           </motion.nav>
         )}
       </AnimatePresence>
     </header>
+  );
+}
+
+// Each network is its own site, so the switch opens the same page on the other one. Checks and proofs live in one site's database, so their pages land on its home.
+function NetworkSwitch({ className }: { className?: string }) {
+  const { chainLabel, networks } = useSite();
+  const path = usePathname();
+  const tip = useId();
+  const target = /^\/(check|proof|embed)\//.test(path) ? "/" : path;
+  const segment = "relative flex h-full items-center rounded-full px-3.5";
+  return (
+    <div role="group" aria-label="Network" className={cx("glass-clear h-10 shrink-0 items-center gap-0.5 rounded-full p-1 text-[14px] sm:h-12", className)}>
+      {(["Testnet", "Mainnet"] as const).map((name) => {
+        const url = networks[name];
+        if (name === chainLabel) return <span key={name} aria-current="true" className={cx(segment, "glass-clear glass-accent")}>{name}</span>;
+        if (!url) return <span key={name} tabIndex={0} aria-disabled="true" aria-describedby={tip} className={cx(segment, "group cursor-default text-ink-3")}>{name}<span id={tip} role="tooltip" className="pointer-events-none absolute top-[calc(100%+10px)] right-0 rounded-full bg-ink px-3 py-1.5 text-[13px] whitespace-nowrap text-bg opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100">Opens at launch</span></span>;
+        return <a key={name} href={`${url.replace(/\/$/, "")}${target}`} className={cx(segment, "text-ink-2 transition-colors hover:text-ink")}>{name}</a>;
+      })}
+    </div>
   );
 }

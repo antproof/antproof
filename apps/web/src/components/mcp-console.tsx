@@ -43,7 +43,7 @@ export function McpConsole({ url }: { url: string }) {
     <div ref={box} className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.5fr] [&>*]:min-w-0">
       <div className="panel flex flex-col p-4">
         <div role="tablist" aria-label="MCP tools" className="space-y-1">
-          {TOOLS.map((t, i) => <button key={t.name} type="button" role="tab" aria-selected={i === index} onClick={() => { setIndex(i); call.reset(); }} className={cx("w-full rounded-[24px] px-5 py-3.5 text-left transition-colors", i === index ? "bg-ink text-bg [&>span:last-child]:text-bg/70" : "hover:bg-raised")}><span className="block font-medium">{t.ask}</span><span className="mt-0.5 block font-mono text-[13px] text-ink-3">{t.name}</span></button>)}
+          {TOOLS.map((t, i) => <button key={t.name} type="button" role="tab" aria-selected={i === index} onClick={() => { setIndex(i); call.reset(); }} className={cx("w-full rounded-[24px] px-5 py-3.5 text-left transition-colors", i === index ? "glass-clear glass-accent [&>span:last-child]:text-white/80" : "hover:bg-raised")}><span className="block font-medium">{t.ask}</span><span className="mt-0.5 block font-mono text-[13px] text-ink-3">{t.name}</span></button>)}
         </div>
         <div className="mt-auto border-t border-line px-3 pt-4 pb-2"><p className="text-sm text-ink-2">Connect Claude Code</p><div className="mt-1.5 flex items-start gap-1"><code className="font-mono text-[13px] [overflow-wrap:anywhere]">{command}</code><CopyButton value={command} /></div></div>
       </div>

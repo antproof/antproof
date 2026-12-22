@@ -24,7 +24,7 @@ export function Slip({ data, className = "" }: { data: SlipData; className?: str
     <div className={`slip ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0"><p className="truncate font-display text-2xl leading-none font-semibold">{data.title}</p><p className="mt-1.5 font-mono text-xs text-[#5c5955]">{data.subtitle}</p></div>
-        <Ant className="size-7 text-[#fc5000]" />
+        <Ant className="size-7 text-[#d66f47]" />
       </div>
       <ul className="mt-4 border-y border-dashed border-[#17130f]/25 py-2">
         {data.rules.map((r) => (

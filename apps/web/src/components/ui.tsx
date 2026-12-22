@@ -32,9 +32,9 @@ export const TextLink = ({ href, children, className }: { href: string; children
   </Link>
 );
 
-type Tone = "accent" | "plain";
+type Tone = "accent" | "ink" | "plain";
 type Size = { small?: boolean; large?: boolean };
-const glass = (tone: Tone, { small, large }: Size, className?: string) => cx("glass", tone === "accent" && "glass-accent", small && "glass-sm", large && "glass-lg", className);
+const glass = (tone: Tone, { small, large }: Size, className?: string) => cx("glass", tone === "accent" && "glass-accent", tone === "ink" && "glass-ink", small && "glass-sm", large && "glass-lg", className);
 export const Button = ({ tone = "plain", small, large, className, ...props }: ComponentProps<"button"> & Size & { tone?: Tone }) => <button type="button" {...props} className={glass(tone, { small, large }, className)} />;
 export const ButtonLink = ({ tone = "plain", small, large, className, ...props }: ComponentProps<typeof Link> & Size & { tone?: Tone }) => <Link {...props} className={glass(tone, { small, large }, className)} />;
 
