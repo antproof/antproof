@@ -1,24 +1,23 @@
 [Unit]
-Description=ANTPROOF worker (%i)
-After=network-online.target postgresql.service
+Description=ANTPROOF worker: checks, indexer, watches and webhooks (%i)
+After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
 User=antproof
-WorkingDirectory=/srv/antproof/%i/current/worker
-EnvironmentFile=/srv/antproof/%i/.env
-Environment=NODE_ENV=production SOLC_CACHE_DIR=/srv/antproof/%i/solc
-# The worker never signs, so it does not receive the signing key.
-UnsetEnvironment=ATTESTER_PRIVATE_KEY SESSION_SECRET
-ExecStart=/usr/bin/env node main.mjs
+EnvironmentFile=/opt/antproof/%i/database.env
+EnvironmentFile=/opt/antproof/%i/worker.env
+Environment=NODE_ENV=production SOLC_CACHE_DIR=/opt/antproof/%i/solc
+WorkingDirectory=/opt/antproof/%i/current/worker
+ExecStart=/usr/bin/node --max-old-space-size=512 main.mjs
 Restart=always
-RestartSec=5
-MemoryMax=2G
+RestartSec=15
+MemoryMax=1G
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
+ReadWritePaths=/opt/antproof/%i
 PrivateTmp=true
-ReadWritePaths=/srv/antproof/%i
 
 [Install]
 WantedBy=multi-user.target

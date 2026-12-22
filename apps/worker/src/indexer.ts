@@ -4,7 +4,8 @@ import { hexToString, parseEventLogs, type Hex } from "viem";
 import { appClient, db, deployment, log } from "./context.ts";
 
 const CURSOR = `protocol:${deployment.chainId}:${deployment.contracts.recorder.address}`;
-const WINDOW = 1_000_000n;
+// Public Robinhood Chain nodes answer at most 100,000 blocks per log query.
+const WINDOW = 99_999n;
 const CONFIRMATIONS = 2n;
 const LABELS = { 1: "OFFICIAL", 2: "COMMUNITY" } as const;
 const text = (value: Hex) => hexToString(value, { size: 32 });

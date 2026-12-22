@@ -1,26 +1,33 @@
 #!/usr/bin/env bash
-# Usage: scripts/deploy.sh <testnet|mainnet> <ssh host> <antproof.tar.gz>
-# Uploads a build made by CI, migrates the database, switches the release and rolls back if health fails.
+# Usage: scripts/deploy.sh <testnet|mainnet> <ssh destination> <antproof.tar.gz from CI>
+# Uploads a CI build, migrates the database, switches the release and rolls back if health fails.
 set -euo pipefail
-env_name=$1 host=$2 archive=$3
-[[ "$env_name" == testnet || "$env_name" == mainnet ]] || { echo "Unknown environment"; exit 1; }
-stamp=$(date -u +%Y%m%d-%H%M%S)
-scp -q "$archive" "$host:/tmp/antproof-$stamp.tar.gz"
-ssh "$host" bash -s -- "$env_name" "$stamp" <<'REMOTE'
+# SSH_OPTS, e.g. "-i ~/.ssh/key -o IdentitiesOnly=yes", is passed to ssh and scp.
+opts=${SSH_OPTS:-}
+net=$1 host=$2 archive=$3
+[[ "$net" == testnet || "$net" == mainnet ]] || { echo "Unknown network"; exit 1; }
+release=$(tar -xzOf "$archive" ./VERSION)-$(date -u +%Y%m%d%H%M%S)
+scp -q $opts "$archive" "$host:/tmp/antproof-$release.tar.gz"
+ssh $opts "$host" bash -s -- "$net" "$release" <<'REMOTE'
 set -euo pipefail
-root=/srv/antproof/$1 release=/srv/antproof/$1/releases/$2 archive=/tmp/antproof-$2.tar.gz
+net=$1 root=/opt/antproof/$1 release=/opt/antproof/$1/releases/$2 archive=/tmp/antproof-$2.tar.gz
 previous=$(readlink -f "$root/current" 2>/dev/null || true)
-sudo -u antproof mkdir -p "$release"
-sudo -u antproof tar -xzf - -C "$release" < "$archive" && rm -f "$archive"
-sudo -u antproof bash -c "set -a; . $root/.env; set +a; cd $release/db && npm install --silent --no-save --no-audit --no-fund prisma@7.10.1 && npx prisma migrate deploy"
-sudo -u antproof ln -sfn "$release" "$root/current"
-sudo systemctl restart "antproof-web@$1" "antproof-worker@$1"
-port=$(sudo grep -E '^PORT=' "$root/.env" | cut -d= -f2)
-for _ in $(seq 1 20); do
-  if curl -fsS "http://127.0.0.1:$port/api/health" >/dev/null 2>&1; then echo "healthy: $release"; ls -1dt "$root"/releases/* | tail -n +4 | xargs -r sudo rm -rf --; exit 0; fi
-  sleep 1
+install -d -o antproof -g antproof "$release"
+tar -xzf "$archive" -C "$release" && chown -R antproof:antproof "$release" && rm -f "$archive"
+grep -q "\"chainId\": $( [ "$net" = testnet ] && echo 46630 || echo 4663 )" "$release/deployments/$( [ "$net" = testnet ] && echo 46630 || echo 4663 ).json"
+runuser -u antproof -- bash -c "set -a; . $root/database.env; set +a; cd $release/db && HOME=/opt/antproof npm install --silent --no-save --no-audit --no-fund prisma@7.10.1 >/dev/null && npx prisma migrate deploy | tail -1"
+ln -sfn "$release" "$root/current"
+systemctl restart "antproof-web@$net" "antproof-worker@$net"
+port=$(grep -E '^PORT=' "$root/web.env" | cut -d= -f2)
+for _ in $(seq 1 30); do
+  if curl -fsS "http://127.0.0.1:$port/api/health" >/dev/null 2>&1; then
+    echo "healthy: $release"
+    ls -1dt "$root"/releases/* | tail -n +4 | xargs -r rm -rf --
+    exit 0
+  fi
+  sleep 2
 done
 echo "health check failed"
-if [ -n "$previous" ]; then sudo -u antproof ln -sfn "$previous" "$root/current"; sudo systemctl restart "antproof-web@$1" "antproof-worker@$1"; echo "rolled back to $previous"; fi
+if [ -n "$previous" ]; then ln -sfn "$previous" "$root/current"; systemctl restart "antproof-web@$net" "antproof-worker@$net"; echo "rolled back to $previous"; fi
 exit 1
 REMOTE

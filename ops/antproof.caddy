@@ -1,6 +1,10 @@
 testnet.antproof.tech {
 	encode zstd gzip
-	reverse_proxy 127.0.0.1:4310 {
+	header -Server
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy 127.0.0.1:4901 {
 		header_up X-Real-IP {remote_host}
 	}
 }

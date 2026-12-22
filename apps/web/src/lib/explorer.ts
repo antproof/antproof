@@ -4,7 +4,8 @@ import { erc20Abi, formatEther, formatUnits, isAddress, isHash, parseAbiItem, ty
 import { getServer } from "./server";
 
 const TRANSFER = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
-const TRANSFER_WINDOW = 200_000n;
+// Public nodes answer at most 100,000 blocks per log query.
+const TRANSFER_WINDOW = 99_999n;
 const amount = (value: bigint, decimals: number) => Number(formatUnits(value, decimals)).toLocaleString("en-US", { maximumSignificantDigits: 6 });
 
 export type Found =
