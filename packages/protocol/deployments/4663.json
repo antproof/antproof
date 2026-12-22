@@ -1,0 +1,25 @@
+{
+  "chainId": 4663,
+  "startBlock": 144265360,
+  "timelockDelay": 86400,
+  "contracts": {
+    "registry": {
+      "name": "AntProofRegistry",
+      "address": "0x0D01810d28aE44081bD33297b55955A23d09FC3a",
+      "implementation": "0x6bD9544aD86dD0A86081ca0743DEC25dA15Fe7f7",
+      "txHash": "0x76dbfedeb069a4e9d531fc5befa269063c54dd37fed2815c2112c13ee39d0122"
+    },
+    "recorder": {
+      "name": "AntProofRecorder",
+      "address": "0xE58a2cFF83de1886227aA65C4517Ca931dC3404F",
+      "implementation": "0x4fcf5beA627bF1471b0181789e1Fc25A7Fdc1432",
+      "txHash": "0x9e847ce1dd2d415745b33b8caeb013afbd79edec279a5e47aedf7a5b6a81cd3b"
+    },
+    "timelock": {
+      "name": "AntProofTimelock",
+      "address": "0xfAd8ff1A964bc1e7DdFF2c89A7c1BB22DB53633F",
+      "implementation": null,
+      "txHash": "0xeef8f431b75914b6c1594980009c1c30ff29c182720d4b2096d0f15abeb637b0"
+    }
+  }
+}
