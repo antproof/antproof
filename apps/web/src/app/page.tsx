@@ -2,7 +2,7 @@ import type { AnalysisResult } from "@antproof/engine/client";
 import { findSkill, SKILLS } from "@antproof/engine/skills";
 import { ArrowDown, FileCode2, FileJson2, Hash, RefreshCw, ScanSearch, Stamp } from "lucide-react";
 import Link from "next/link";
-import { Fragment, Suspense } from "react";
+import { type CSSProperties, Fragment, Suspense } from "react";
 import { CheckCard } from "@/components/check-card";
 import { CheckForm } from "@/components/check-form";
 import { ContractList } from "@/components/contract-list";
@@ -61,8 +61,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {figures.length > 0 && (
         <Wrap className="pt-28 lg:pt-40">
           <SectionHead center title="Receipts, not vibes" action={{ href: "/proofs", label: "Browse the proof feed" }} />
-          <ul className="chain mx-auto grid max-w-[1120px] grid-cols-2 gap-3 sm:grid-cols-4">
-            {figures.map(([n, name]) => <li key={name} className="flex min-h-[160px] flex-col justify-between rounded-[32px] bg-accent p-6 text-white sm:min-h-[220px] sm:p-8"><span className="text-[18px] leading-snug">{name}</span><span className="num font-display text-[clamp(40px,3.2vw,64px)] leading-none font-extrabold">{count(n)}</span></li>)}
+          {/* One column per figure shown: zero figures are hidden, so the count changes with the data. */}
+          <ul className="chain mx-auto grid max-w-[1120px] grid-cols-2 gap-3 sm:grid-cols-[repeat(var(--n),minmax(0,1fr))]" style={{ "--n": figures.length } as CSSProperties}>
+            {figures.map(([n, name]) => <li key={name} className="flex min-h-[160px] flex-col max-sm:odd:last:col-span-2 justify-between rounded-[32px] bg-accent p-6 text-white sm:min-h-[220px] sm:p-8"><span className="text-[18px] leading-snug">{name}</span><span className="num font-display text-[clamp(40px,3.2vw,64px)] leading-none font-extrabold">{count(n)}</span></li>)}
           </ul>
         </Wrap>
       )}
