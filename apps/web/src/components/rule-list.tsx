@@ -53,5 +53,5 @@ export function RuleList({ rules }: { rules: RuleResult[] }) {
 }
 
 const FilterButton = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) => (
-  <button type="button" aria-pressed={on} onClick={onClick} className={cx("num inline-flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-sm transition-colors", on ? "bg-raised font-medium" : "text-ink-2 hover:text-ink")}>{children}</button>
+  <button type="button" aria-pressed={on} onClick={onClick} className="pill-tab num gap-2">{children}</button>
 );

@@ -52,10 +52,10 @@ export default async function ProofPage(props: Props) {
   ];
   return (
     <Wrap className="pt-10 sm:pt-14">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.42fr)]">
         <div className="min-w-0">
           <span className={official ? "stamp inline-block text-accent-ink dark:mix-blend-normal" : "stamp inline-block text-ink-2 dark:mix-blend-normal"}>{official ? "Official" : "Community"}</span>
-          <h1 className="mt-6 text-[44px] [overflow-wrap:anywhere] sm:text-[68px]">{name} is on the record</h1>
+          <h1 className="mt-6 text-[clamp(44px,5vw,104px)] [overflow-wrap:anywhere]">{name} is on the record</h1>
           <p className="mt-4 max-w-[56ch] text-[17px] text-ink-2">Block {count(proof.blockNumber)} holds the digest of this result. It fixes what was checked, with which rules, and at which block.</p>
           <div className="mt-7 flex flex-wrap gap-2">{proof.analysis && <ButtonLink tone="accent" href={`/check/${proof.analysis.id}`}>Open the full check</ButtonLink>}<ButtonLink href={`/contract/${proof.targetChainId}/${proof.target}`}>Recheck and compare</ButtonLink></div>
           <div className="mt-6"><Share path={`/proof/${proof.id}`} text={`${name}: rules checked, proof recorded in block ${count(proof.blockNumber)} on Robinhood Chain.`} embed={proof.analysis ? `/embed/${proof.analysis.id}` : undefined} /></div>
@@ -70,7 +70,7 @@ export default async function ProofPage(props: Props) {
           {result?.inspection && <div className="panel p-5 text-sm sm:p-6"><h2 className="mb-1 text-2xl">Contract at that block</h2><InspectionPanel result={result} /></div>}
         </div>
       </div>
-      <section className="mt-12"><h2 className="mb-4 text-[28px]">Verdicts behind the digest</h2>{result && Array.isArray(result.rules) && result.rules.every((r) => r.evidence) ? <RuleList rules={result.rules} /> : <Notice title="Only the digest is public so far"><p>The submitter can attach the matching result, and it has to hash to the recorded digest.</p><TextLink href={`/submit?proof=${proof.id}`} className="mt-3">Attach the result</TextLink></Notice>}</section>
+      <section className="mt-12"><h2 className="mb-6 text-[clamp(32px,2.4vw,48px)] capitalize">Verdicts behind the digest</h2>{result && Array.isArray(result.rules) && result.rules.every((r) => r.evidence) ? <RuleList rules={result.rules} /> : <Notice title="Only the digest is public so far"><p>The submitter can attach the matching result, and it has to hash to the recorded digest.</p><TextLink href={`/submit?proof=${proof.id}`} className="mt-3">Attach the result</TextLink></Notice>}</section>
     </Wrap>
   );
 }

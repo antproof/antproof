@@ -41,16 +41,16 @@ export function McpConsole({ url }: { url: string }) {
   const command = `claude mcp add --transport http antproof ${url}`;
   return (
     <div ref={box} className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.5fr] [&>*]:min-w-0">
-      <div className="panel flex flex-col p-3">
+      <div className="panel flex flex-col p-4">
         <div role="tablist" aria-label="MCP tools" className="space-y-1">
-          {TOOLS.map((t, i) => <button key={t.name} type="button" role="tab" aria-selected={i === index} onClick={() => { setIndex(i); call.reset(); }} className={cx("w-full rounded-xl px-4 py-3 text-left transition-colors", i === index ? "bg-raised" : "hover:bg-raised/50")}><span className="block font-medium">{t.ask}</span><span className="mt-0.5 block font-mono text-[13px] text-ink-3">{t.name}</span></button>)}
+          {TOOLS.map((t, i) => <button key={t.name} type="button" role="tab" aria-selected={i === index} onClick={() => { setIndex(i); call.reset(); }} className={cx("w-full rounded-[24px] px-5 py-3.5 text-left transition-colors", i === index ? "bg-ink text-bg [&>span:last-child]:text-bg/70" : "hover:bg-raised")}><span className="block font-medium">{t.ask}</span><span className="mt-0.5 block font-mono text-[13px] text-ink-3">{t.name}</span></button>)}
         </div>
         <div className="mt-auto border-t border-line px-3 pt-4 pb-2"><p className="text-sm text-ink-2">Connect Claude Code</p><div className="mt-1.5 flex items-start gap-1"><code className="font-mono text-[13px] [overflow-wrap:anywhere]">{command}</code><CopyButton value={command} /></div></div>
       </div>
-      <div className="flex h-[440px] flex-col overflow-hidden rounded-[18px] bg-[#1a1613] text-[#f1eae0]">
-        <div className="flex items-center justify-between gap-4 border-b border-white/10 p-3 pl-5"><code className="truncate font-mono text-[13px] text-[#b9afa2]">tools/call {tool.name}</code><Button tone="accent" small onClick={() => call.mutate(tool)} disabled={call.isPending}><Ant className="size-3.5" spin={call.isPending} />{call.isPending ? "Running" : "Run tool"}</Button></div>
-        <pre tabIndex={0} aria-label="Tool output" className="flex-1 overflow-auto p-5 font-mono text-[13px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">{call.data ? call.data.text : call.error ? <span className="text-[#f08d79]">{call.error.message}</span> : Object.keys(tool.args).length ? JSON.stringify(tool.args, null, 2) : "This tool takes no arguments."}</pre>
-        {call.data && <p className="num border-t border-white/10 px-5 py-2.5 font-mono text-[13px] text-[#b9afa2]">Answered in {call.data.ms < 950 ? `${call.data.ms} ms` : `${(call.data.ms / 1000).toFixed(1)} s`}</p>}
+      <div className="flex h-[480px] flex-col overflow-hidden rounded-[40px] bg-[#070607] text-[#f2f1ee] dark:border dark:border-line">
+        <div className="flex items-center justify-between gap-4 border-b border-dotted border-white/25 p-4 pl-8"><code className="truncate font-mono text-[13px] text-[#c9c7c2]">tools/call {tool.name}</code><Button tone="accent" small onClick={() => call.mutate(tool)} disabled={call.isPending}><Ant className="size-3.5" spin={call.isPending} />{call.isPending ? "Running" : "Run tool"}</Button></div>
+        <pre tabIndex={0} aria-label="Tool output" className="flex-1 overflow-auto px-8 py-6 font-mono text-[13px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">{call.data ? call.data.text : call.error ? <span className="text-[#f08d79]">{call.error.message}</span> : Object.keys(tool.args).length ? JSON.stringify(tool.args, null, 2) : "This tool takes no arguments."}</pre>
+        {call.data && <p className="num border-t border-dotted border-white/25 px-8 py-3 font-mono text-[13px] text-[#c9c7c2]">Answered in {call.data.ms < 950 ? `${call.data.ms} ms` : `${(call.data.ms / 1000).toFixed(1)} s`}</p>}
       </div>
     </div>
   );

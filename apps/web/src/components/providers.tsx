@@ -48,7 +48,7 @@ export function Providers({ site, children }: { site: SiteConfig; children: Reac
     localStorage.setItem("antproof-theme", next);
     setTheme(next);
   };
-  const kit = (theme === "dark" ? darkTheme : lightTheme)({ accentColor: theme === "dark" ? "#e07b52" : "#d66f47", accentColorForeground: "#17130f", borderRadius: "medium", fontStack: "system" });
+  const kit = (theme === "dark" ? darkTheme : lightTheme)({ accentColor: theme === "dark" ? "#ff6a1f" : "#fc5000", accentColorForeground: "#070607", borderRadius: "large", fontStack: "system" });
   kit.fonts.body = "var(--font-text)";
   kit.colors.modalBackground = "var(--surface)";
   kit.colors.modalText = "var(--ink)";

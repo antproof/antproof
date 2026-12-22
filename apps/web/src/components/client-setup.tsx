@@ -14,9 +14,9 @@ export function ClientSetup({ url }: { url: string }) {
   ] as const;
   const [, code] = clients[active]!;
   return (
-    <div className="overflow-hidden rounded-[18px] bg-[#1a1613] text-[#f1eae0]">
-      <div role="tablist" aria-label="Client" className="flex gap-1 overflow-x-auto border-b border-white/10 p-2">{clients.map(([name], i) => <button key={name} type="button" role="tab" aria-selected={i === active} onClick={() => setActive(i)} className={cx("h-9 shrink-0 rounded-lg px-3 text-sm transition-colors", i === active ? "bg-white/12 font-medium" : "text-[#b9afa2] hover:text-white")}>{name}</button>)}</div>
-      <div className="flex min-h-[140px] items-start gap-2 p-5"><pre className="flex-1 overflow-x-auto font-mono text-[13px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">{code}</pre><CopyButton value={code} /></div>
+    <div className="overflow-hidden rounded-[32px] bg-[#070607] text-[#f2f1ee] dark:border dark:border-line">
+      <div role="tablist" aria-label="Client" className="flex gap-2 overflow-x-auto border-b border-dotted border-white/25 p-4">{clients.map(([name], i) => <button key={name} type="button" role="tab" aria-selected={i === active} onClick={() => setActive(i)} className={cx("h-10 shrink-0 rounded-full border border-dotted px-4 text-[15px] transition-colors", i === active ? "border-[#f2f1ee] bg-[#f2f1ee] text-[#070607]" : "border-white/40 text-[#c9c7c2] hover:text-white")}>{name}</button>)}</div>
+      <div className="flex min-h-[140px] items-start gap-2 p-6"><pre className="flex-1 overflow-x-auto font-mono text-[13px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">{code}</pre><CopyButton value={code} /></div>
     </div>
   );
 }

@@ -13,7 +13,7 @@ import { TEMPLATES } from "@/lib/templates";
 import { Hash } from "./address";
 import { Ant } from "./logo";
 import { useSite, useTheme } from "./providers";
-import { Button, cx } from "./ui";
+import { Button } from "./ui";
 import { walletError } from "./use-record";
 
 const SOLC = { path: "soljson-v0.8.28+commit.7893614a.js", longVersion: "0.8.28+commit.7893614a", sha256: "0x72ef580a6ec5943130028e5294313f24e9435520acc89f8c9dbfd0139d9ae146" };
@@ -123,7 +123,7 @@ export default function Workbench() {
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <div className="panel overflow-hidden">
         <div className="flex items-center gap-1 overflow-x-auto border-b border-line p-2">
-          {TEMPLATES.map((t) => <button key={t.name} type="button" title={t.note} aria-pressed={source === t.source} onClick={() => setSource(t.source)} className={cx("h-9 shrink-0 rounded-lg px-3 text-sm transition-colors", source === t.source ? "bg-raised font-medium" : "text-ink-2 hover:text-ink")}>{t.name}</button>)}
+          {TEMPLATES.map((t) => <button key={t.name} type="button" title={t.note} aria-pressed={source === t.source} onClick={() => setSource(t.source)} className="pill-tab h-9">{t.name}</button>)}
           <Button tone="accent" small className="ml-auto" onClick={compile} disabled={compiling}>{compiling ? <Ant className="size-3.5" spin /> : <Hammer size={15} strokeWidth={1.75} />}{compiling ? "Compiling" : "Compile"}</Button>
         </div>
         <CodeMirror value={source} onChange={setSource} height="560px" theme={theme} extensions={EXTENSIONS} basicSetup={{ foldGutter: false }} />

@@ -18,5 +18,5 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function DocPage(props: Props) {
   const { doc, next } = await find(props);
-  return <article><h1 className="text-[40px] sm:text-[54px]">{doc.title}</h1><p className="mt-3 text-[17px] text-ink-2">{doc.note}</p><div className="prose-ant mt-8">{doc.body({ url: env().PUBLIC_URL })}</div><div className="mt-14 border-t border-line pt-6"><p className="text-sm text-ink-3">Next</p><TextLink href={`/docs/${next.slug}`} className="text-lg">{next.title}</TextLink></div></article>;
+  return <article><h1 className="text-[clamp(44px,4vw,80px)] capitalize">{doc.title}</h1><p className="mt-3 text-[17px] text-ink-2">{doc.note}</p><div className="prose-ant mt-8">{doc.body({ url: env().PUBLIC_URL })}</div><div className="mt-14 border-t border-line pt-6"><p className="text-sm text-ink-3">Next</p><TextLink href={`/docs/${next.slug}`} className="text-lg">{next.title}</TextLink></div></article>;
 }

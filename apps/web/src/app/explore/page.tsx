@@ -1,12 +1,12 @@
 import { chains } from "@antproof/engine/client";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Hash } from "@/components/address";
 import { CheckCard } from "@/components/check-card";
 import { ContractActions } from "@/components/contract-actions";
 import { SearchBar } from "@/components/search-bar";
-import { ButtonLink, Facts, Notice, PageHead, SourceTag, TextLink, VerdictBar, VerdictTag, Wrap } from "@/components/ui";
+import { ButtonLink, Facts, Notice, PageHead, Placeholder, SourceTag, TextLink, VerdictBar, VerdictTag, Wrap } from "@/components/ui";
 import { latestBlocks, lookup, type Found } from "@/lib/explorer";
 import { ago, chainName, count, shortAddress, when } from "@/lib/format";
 import { latestChecks } from "@/lib/queries";
@@ -16,24 +16,40 @@ export const metadata: Metadata = { title: "Explore", description: "Look up bloc
 export default async function Explore({ searchParams }: { searchParams: Promise<{ q?: string; chain?: string }> }) {
   const { q = "", chain } = await searchParams;
   const chainId = chain === "46630" ? 46630 : 4663;
-  const [found, blocks, checks] = await Promise.all([q ? lookup(chainId, q) : null, q ? [] : latestBlocks(chainId, 10).catch(() => []), q ? [] : latestChecks(6, { chainId })]);
-  const href = (value: string) => `/explore?chain=${chainId}&q=${value}`;
+  const checks = q ? [] : await latestChecks(6, { chainId });
   return (
     <Wrap>
       <PageHead title="Follow it down" note="Blocks, transactions, tokens and addresses, read straight from the node. Any contract is one click from a rule check.">
         <SearchBar action="/explore" initial={q} placeholder="Block, tx hash or address"><label className="sr-only" htmlFor="explore-chain">Network</label><select id="explore-chain" name="chain" defaultValue={chainId} className="field w-[124px] text-sm"><option value={4663}>Mainnet</option><option value={46630}>Testnet</option></select></SearchBar>
       </PageHead>
-      {found ? <Result found={found} chainId={chainId} href={href} /> : (
+      {/* The node can be slow: everything read from our database shows at once, and node reads stream in. */}
+      {q ? <Suspense key={`${chainId}:${q}`} fallback={<Placeholder className="h-[560px] rounded-[40px]" />}><Lookup q={q} chainId={chainId} /></Suspense> : (
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
-          <section><h2 className="mb-4 text-[28px]">Latest blocks</h2>
-            {blocks.length > 0 ? <ul className="panel divide-y divide-line overflow-hidden">{blocks.map((b) => <li key={b.number}><Link href={href(b.number)} className="num grid grid-cols-2 gap-x-4 px-5 py-3.5 transition-colors hover:bg-raised/60 sm:grid-cols-4"><span className="font-medium text-accent-ink">{count(b.number)}</span><span>{b.txs === 1 ? "1 transaction" : `${b.txs} transactions`}</span><span className="hidden text-ink-2 sm:block">{b.gas ? `${count(b.gas)} gas` : "System only"}</span><span className="hidden text-right text-ink-3 sm:block">{ago(b.at)}</span></Link></li>)}</ul> : <Notice title="The node is catching its breath"><p>Search still works. Reload to see the latest blocks.</p></Notice>}
+          <section><h2 className="mb-6 text-[clamp(32px,2.4vw,48px)] capitalize">Latest blocks</h2>
+            <Suspense key={chainId} fallback={<Placeholder className="h-[520px]" />}><Blocks chainId={chainId} /></Suspense>
           </section>
           <aside className="panel halftone p-6"><h2 className="text-2xl">{chainName(chainId)}</h2><Facts rows={[["Chain id", chainId], ["Gas token", "ETH"], ["Type", "Arbitrum Orbit L2"], ["Public RPC", <span key="r" className="font-mono text-[13px]">{chains[chainId].rpcUrls.default.http[0]}</span>]]} /><div className="mt-5 flex flex-wrap gap-2"><ButtonLink small href="/network">Network report</ButtonLink><ButtonLink small href={`/explore?chain=${chainId === 4663 ? 46630 : 4663}`}>{chainId === 4663 ? "See testnet" : "See mainnet"}</ButtonLink></div></aside>
-          {checks.length > 0 && <section className="lg:col-span-2"><h2 className="mt-6 mb-4 text-[28px]">Checked on this network</h2><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{checks.map((c) => <CheckCard key={c.id} check={c} />)}</div></section>}
+          {checks.length > 0 && <section className="lg:col-span-2"><h2 className="mt-8 mb-6 text-[clamp(32px,2.4vw,48px)] capitalize">Checked on this network</h2><div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{checks.map((c) => <CheckCard key={c.id} check={c} />)}</div></section>}
         </div>
       )}
     </Wrap>
   );
+}
+
+const linkTo = (chainId: 4663 | 46630) => (value: string) => `/explore?chain=${chainId}&q=${value}`;
+
+// A page render should not wait on the shared client's long retry budget.
+const within = <T,>(ms: number, work: Promise<T>, fallback: T) => Promise.race([work.catch(() => fallback), new Promise<T>((done) => setTimeout(() => done(fallback), ms))]);
+
+async function Lookup({ q, chainId }: { q: string; chainId: 4663 | 46630 }) {
+  return <Result found={await lookup(chainId, q)} chainId={chainId} href={linkTo(chainId)} />;
+}
+
+async function Blocks({ chainId }: { chainId: 4663 | 46630 }) {
+  const blocks = await within(4000, latestBlocks(chainId, 10), []);
+  const href = linkTo(chainId);
+  if (blocks.length === 0) return <Notice title="The node is catching its breath"><p>Search still works. Reload to see the latest blocks.</p></Notice>;
+  return <ul className="panel divide-y divide-line overflow-hidden">{blocks.map((b) => <li key={b.number}><Link href={href(b.number)} className="num grid grid-cols-2 gap-x-4 px-5 py-3.5 transition-colors hover:bg-raised/60 sm:grid-cols-4"><span className="font-medium text-accent-ink">{count(b.number)}</span><span>{b.txs === 1 ? "1 transaction" : `${b.txs} transactions`}</span><span className="hidden text-ink-2 sm:block">{b.gas ? `${count(b.gas)} gas` : "System only"}</span><span className="hidden text-right text-ink-3 sm:block">{ago(b.at)}</span></Link></li>)}</ul>;
 }
 
 const keep = (rows: ([string, ReactNode] | false)[]) => rows.filter((r): r is [string, ReactNode] => !!r);

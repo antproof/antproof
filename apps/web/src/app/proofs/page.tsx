@@ -36,12 +36,12 @@ export default async function Proofs({ searchParams }: { searchParams: Promise<{
       <PageHead title="The proof feed" note="Search by token, contract address, proof id or transaction hash."><SearchBar action="/proofs" initial={q} placeholder="Token, address, proof id or tx hash" /></PageHead>
       {q && (!text || checks.length === 0) && <div className="mb-8"><Notice title="No match on file yet"><p>Paste a contract address on the home page and it lands here in a few seconds.</p><TextLink href="/" className="mt-3">Check a contract</TextLink></Notice></div>}
       {!q && proofs.length > 0 && (
-        <section className="mb-14"><h2 className="mb-4 text-[28px]">On the record</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{proofs.map((p) => <a key={p.id} href={`/proof/${p.id}`} className="slip block transition-transform duration-200 hover:-translate-y-1"><span className="flex items-start justify-between gap-3"><span className="truncate font-display text-2xl leading-tight font-semibold">{p.analysis?.symbol ?? p.analysis?.name ?? shortAddress(p.target)}</span><span className="stamp shrink-0 text-xs text-[#a3431d]">{p.label === "OFFICIAL" ? "Official" : "Community"}</span></span><span className="mt-2 block font-mono text-xs text-[#574d42]">Block {count(p.blockNumber)}<br />{when(p.recordedAt)}</span><span className="mt-4 block"><DigestBars digest={p.resultDigest} height={30} /></span></a>)}</div>
+        <section className="mb-14"><h2 className="mb-6 text-[clamp(32px,2.4vw,48px)] capitalize">On the record</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{proofs.map((p) => <a key={p.id} href={`/proof/${p.id}`} className="slip block transition-transform duration-200 hover:-translate-y-1"><span className="flex items-start justify-between gap-3"><span className="truncate font-display text-2xl leading-tight font-semibold">{p.analysis?.symbol ?? p.analysis?.name ?? shortAddress(p.target)}</span><span className="stamp shrink-0 text-xs text-[#a83400]">{p.label === "OFFICIAL" ? "Official" : "Community"}</span></span><span className="mt-2 block font-mono text-xs text-[#4a4845]">Block {count(p.blockNumber)}<br />{when(p.recordedAt)}</span><span className="mt-4 block"><DigestBars digest={p.resultDigest} height={30} /></span></a>)}</div>
         </section>
       )}
-      <section>{!q && <h2 className="mb-4 text-[28px]">Latest checks</h2>}<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{checks.map((c) => <CheckCard key={c.id} check={c} />)}</div></section>
-      {!q && <section className="mt-14"><h2 className="mb-4 text-[28px]">Everything, as it lands</h2><Feed initial={feed} rows={24} /></section>}
+      <section>{!q && <h2 className="mb-6 text-[clamp(32px,2.4vw,48px)] capitalize">Latest checks</h2>}<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{checks.map((c) => <CheckCard key={c.id} check={c} />)}</div></section>
+      {!q && <section className="mt-14"><h2 className="mb-6 text-[clamp(32px,2.4vw,48px)] capitalize">Everything, as it lands</h2><Feed initial={feed} rows={24} /></section>}
     </Wrap>
   );
 }

@@ -3,8 +3,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
+import { X_PATH } from "@/lib/logo";
 import { Logo } from "./logo";
+import { NavProgress } from "./nav-progress";
 import { useSite, useTheme } from "./providers";
 import { Button, cx } from "./ui";
 import { WalletButton } from "./wallet";
@@ -16,27 +18,50 @@ export function Header() {
   const { theme, toggle } = useTheme();
   const { chainLabel } = useSite();
   const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [path]);
+  const [scrolled, setScrolled] = useState(false);
+  // The link the user just clicked lights up before the server answers.
+  const [going, setGoing] = useState<string | null>(null);
+  useEffect(() => {
+    setOpen(false);
+    setGoing(null);
+  }, [path]);
+  useEffect(() => {
+    const read = () => setScrolled(window.scrollY > 40);
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
   const active = (href: string) => path === href || path.startsWith(`${href}/`);
+  const lit = (href: string) => (going ? going === href : active(href));
+  const go = (href: string) => (e: MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    setGoing(href);
+    setOpen(false);
+  };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-5 px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5"><Logo className="h-7" /><span className="font-display text-[18px] font-semibold tracking-tight">ANTPROOF</span></Link>
-        <span className="hidden rounded-md bg-raised px-2 py-0.5 text-[13px] text-ink-2 sm:inline">{chainLabel}</span>
-        <nav aria-label="Main" className="ml-auto hidden items-center lg:flex">
-          {LINKS.map(([href, name]) => <Link key={href} href={href} aria-current={active(href) ? "page" : undefined} className={cx("relative px-3 py-2 text-[14px] transition-colors", active(href) ? "text-ink" : "text-ink-2 hover:text-ink")}>{name}{active(href) && <motion.span layoutId="nav" className="absolute inset-x-3 bottom-0.5 h-0.5 rounded-full bg-accent" />}</Link>)}
+    <header className="pointer-events-none sticky top-0 z-40 px-3 pt-6 sm:px-8 lg:px-14">
+      <NavProgress />
+      {/* At the top the bar spans the page; once scrolled it gathers into a floating glass pill. It lifts with translate, not margin, so the page under it never reflows. */}
+      <div className={cx("pointer-events-auto relative mx-auto flex h-16 items-center gap-2 transition-[max-width,padding,translate] duration-500 ease-out", scrolled || open ? "-translate-y-3 max-w-[1240px] pr-2 pl-5" : "max-w-[1900px] px-0")}>
+        <span aria-hidden className={cx("glass-bar absolute inset-0 -z-10 rounded-full transition-opacity duration-500", scrolled || open ? "opacity-100" : "opacity-0")} />
+        <Link href="/" className="flex items-center gap-2.5"><Logo className="h-7" /><span className="font-display text-[17px] font-extrabold tracking-tight sm:text-[19px]">ANTPROOF</span></Link>
+        <span className="hidden rounded-full bg-lemon px-2.5 py-0.5 text-[13px] text-[#070607] sm:inline">{chainLabel}</span>
+        <nav aria-label="Main" className="hidden items-center gap-1 border-l border-dotted border-ink/40 pl-4 lg:ml-2 lg:flex">
+          {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className={cx("relative rounded-full px-3 py-1.5 transition-colors", lit(href) ? "text-ink" : "text-ink-2 hover:text-ink")}>{lit(href) && <motion.span layoutId="nav" className="absolute inset-0 -z-10 rounded-full bg-ink/[0.07]" />}{name}</Link>)}
         </nav>
-        <div className="ml-auto flex items-center gap-2 lg:ml-0">
-          <Button small className="glass-icon" onClick={toggle} aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}>{theme === "dark" ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />}</Button>
-          <WalletButton />
-          <Button small className="glass-icon lg:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"}>{open ? <X size={16} /> : <Menu size={16} />}</Button>
+        <div className="ml-auto flex items-center gap-2">
+          <a href="https://x.com/AntProofTech" target="_blank" rel="noreferrer" aria-label="ANTPROOF on X" className="hidden size-10 place-items-center rounded-full transition-colors hover:bg-ink/[0.07] sm:grid"><svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden><path fill="currentColor" d={X_PATH} /></svg></a>
+          <span className="hidden h-8 border-l border-dotted border-ink/40 sm:block" aria-hidden />
+          <Button className="glass-icon max-sm:h-10" onClick={toggle} aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}>{theme === "dark" ? <Sun size={18} strokeWidth={1.75} /> : <Moon size={18} strokeWidth={1.75} />}</Button>
+          <WalletButton className="sm:h-12 sm:px-6 sm:text-base" />
+          <Button className="glass-icon max-sm:h-10 lg:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "Close menu" : "Open menu"}>{open ? <X size={18} /> : <Menu size={18} />}</Button>
         </div>
       </div>
       <AnimatePresence>
         {open && (
-          <motion.nav aria-label="Mobile" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="absolute inset-x-0 top-16 grid grid-cols-2 gap-1 border-b border-line bg-bg p-4 lg:hidden">
-            {LINKS.map(([href, name]) => <Link key={href} href={href} className={cx("rounded-lg px-3 py-3", active(href) ? "bg-raised" : "text-ink-2")}>{name}</Link>)}
+          <motion.nav aria-label="Mobile" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="panel pointer-events-auto absolute inset-x-3 top-[76px] grid grid-cols-2 gap-2 p-4 shadow-xl sm:inset-x-8 lg:hidden">
+            {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className="pill-tab h-12 justify-center">{name}</Link>)}
           </motion.nav>
         )}
       </AnimatePresence>

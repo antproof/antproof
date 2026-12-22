@@ -10,7 +10,7 @@ const FIELD = /* glsl */ `
   varying vec2 vUv; uniform float uTime, uRipple; uniform vec2 uRes, uPointer; uniform vec3 uBase, uDot, uLit;
   float wave(vec2 p) { return sin(p.x * 2.1 + uTime * .22) + sin(p.y * 2.7 - uTime * .17) + sin((p.x + p.y) * 1.6 + uTime * .13) + sin(length(p - vec2(.6, -.2)) * 4.2 - uTime * .3); }
   void main() {
-    vec2 px = vUv * uRes; float cell = 9.0; vec2 id = floor(px / cell); vec2 local = fract(px / cell) - .5;
+    vec2 px = vUv * uRes; float cell = 16.0; vec2 id = floor(px / cell); vec2 local = fract(px / cell) - .5;
     vec2 p = (id * cell / uRes.y - vec2(.5 * uRes.x / uRes.y, .5)) * 2.0;
     float v = wave(p) * .125 + .5;
     float d = distance(id * cell, uPointer * uRes) / uRes.y;
@@ -28,16 +28,17 @@ function shapesOf(path: string) {
 
 function solid(shapes: THREE.Shape[], depth: number, bevel: number) {
   const geometry = new THREE.ExtrudeGeometry(shapes, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 7, curveSegments: 20 });
-  geometry.translate(-627, -653, 0);
-  geometry.scale(0.0034, -0.0034, 0.0034);
-  // Mirroring Y flips winding, so triangles are reversed to keep normals outward.
-  const position = geometry.getAttribute("position");
-  for (let i = 0; i < position.count; i += 3) {
-    const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
-    position.setXYZ(i, position.getX(i + 1), position.getY(i + 1), position.getZ(i + 1));
-    position.setXYZ(i + 1, x, y, z);
+  // One pass: center on the logo box, then scale and mirror Y (SVG y runs down). The normal matrix keeps normals outward.
+  geometry.applyMatrix4(new THREE.Matrix4().makeScale(0.0034, -0.0034, 0.0034).multiply(new THREE.Matrix4().makeTranslation(-627, -653, 0)));
+  // The mirror also flips winding, so each triangle is reversed to keep its front face outside.
+  const a = geometry.getAttribute("position").array;
+  for (let i = 0; i < a.length; i += 9) {
+    for (let k = i; k < i + 3; k++) {
+      const t = a[k]!;
+      a[k] = a[k + 3]!;
+      a[k + 3] = t;
+    }
   }
-  geometry.computeVertexNormals();
   return geometry;
 }
 
@@ -79,19 +80,19 @@ export default function SealScene({ onReady }: { onReady: () => void }) {
 
     const uniforms = {
       uTime: { value: 8 }, uRipple: { value: 1 }, uRes: { value: new THREE.Vector2(1, 1) }, uPointer: { value: new THREE.Vector2(-1, -1) },
-      uBase: { value: new THREE.Color("#d66f47").convertLinearToSRGB() }, uDot: { value: new THREE.Color("#a94a26").convertLinearToSRGB() }, uLit: { value: new THREE.Color("#7c2f14").convertLinearToSRGB() },
+      uBase: { value: new THREE.Color("#524ae9").convertLinearToSRGB() }, uDot: { value: new THREE.Color("#fc5000").convertLinearToSRGB() }, uLit: { value: new THREE.Color("#f5f28e").convertLinearToSRGB() },
     };
     const field = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, .999, 1.); }", fragmentShader: FIELD, depthWrite: false }));
     field.frustumCulled = false;
     field.renderOrder = -1;
     scene.add(field);
 
-    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ color: "#3a1206", opacity: 0.42 }));
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ color: "#140e5c", opacity: 0.42 }));
     shadow.position.z = -0.75;
     shadow.receiveShadow = true;
     scene.add(shadow);
 
-    const glaze = new THREE.MeshPhysicalMaterial({ color: "#f3e9db", roughness: 0.34, clearcoat: 0.85, clearcoatRoughness: 0.16, sheen: 0.2 });
+    const glaze = new THREE.MeshPhysicalMaterial({ color: "#f7f6f3", roughness: 0.34, clearcoat: 0.85, clearcoatRoughness: 0.16, sheen: 0.2 });
     const ink = new THREE.MeshPhysicalMaterial({ color: "#15110e", roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.1 });
     const seal = new THREE.Group();
     shapesOf(LINK_PATH).forEach((shape, i) => {
@@ -113,8 +114,11 @@ export default function SealScene({ onReady }: { onReady: () => void }) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       const visible = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
-      seal.scale.setScalar(Math.min((visible * camera.aspect * 0.8) / 3.2, (visible * 0.62) / 2.15));
-      seal.position.y = h > w ? visible * (w < 480 ? 0.22 : 0.12) : visible * 0.05;
+      // A wide stage has cut-outs on its top-left and bottom-right, so the seal sits in the open upper right.
+      const wide = w > h * 1.3;
+      seal.scale.setScalar(wide ? visible * 0.19 : Math.min((visible * camera.aspect * 0.8) / 3.2, (visible * 0.62) / 2.15));
+      seal.position.x = wide ? visible * camera.aspect * 0.18 : 0;
+      seal.position.y = wide ? visible * 0.1 : h > w ? visible * (w < 480 ? 0.22 : 0.12) : visible * 0.05;
       draw();
     };
 
@@ -162,16 +166,22 @@ export default function SealScene({ onReady }: { onReady: () => void }) {
     const seen = new IntersectionObserver(([entry]) => (entry!.isIntersecting && !document.hidden ? start() : stop()));
     const visibility = () => (document.hidden ? stop() : start());
     const sized = new ResizeObserver(resize);
-    seen.observe(element);
-    sized.observe(element);
-    addEventListener("pointermove", move, { passive: true });
-    addEventListener(STAMP_EVENT, stamp);
-    element.addEventListener("click", stamp);
-    document.addEventListener("visibilitychange", visibility);
-    resize();
-    onReady();
+    let live = true;
+    // Shaders compile in parallel where the driver allows, so the page stays responsive while the seal loads.
+    renderer.compileAsync(scene, camera).catch(() => undefined).then(() => {
+      if (!live) return;
+      seen.observe(element);
+      sized.observe(element);
+      addEventListener("pointermove", move, { passive: true });
+      addEventListener(STAMP_EVENT, stamp);
+      element.addEventListener("click", stamp);
+      document.addEventListener("visibilitychange", visibility);
+      resize();
+      onReady();
+    });
 
     return () => {
+      live = false;
       stop();
       seen.disconnect();
       sized.disconnect();

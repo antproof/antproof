@@ -15,7 +15,7 @@ export function DigestBars({ digest, height = 34 }: { digest: string; height?: n
   return <svg viewBox={`0 0 ${x} 10`} preserveAspectRatio="none" className="w-full" style={{ height }} aria-hidden>{bars.map((b) => <rect key={b.x} x={b.x} width={b.width} height="10" fill="currentColor" />)}</svg>;
 }
 
-const INK: Record<Verdict, string> = { PASS: "#146350", FAIL: "#a82c17", UNKNOWN: "#574d42", NOT_APPLICABLE: "#71665a", ERROR: "#574d42" };
+const INK: Record<Verdict, string> = { PASS: "#146350", FAIL: "#a82c17", UNKNOWN: "#4a4845", NOT_APPLICABLE: "#5c5955", ERROR: "#4a4845" };
 
 export type SlipData = { title: string; subtitle: string; block: string; digest: string; recorded: boolean; rules: { id: string; title: string; verdict: Verdict }[] };
 
@@ -23,8 +23,8 @@ export function Slip({ data, className = "" }: { data: SlipData; className?: str
   return (
     <div className={`slip ${className}`}>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0"><p className="truncate font-display text-2xl leading-none font-semibold">{data.title}</p><p className="mt-1.5 font-mono text-xs text-[#71665a]">{data.subtitle}</p></div>
-        <Ant className="size-7 text-[#d66f47]" />
+        <div className="min-w-0"><p className="truncate font-display text-2xl leading-none font-semibold">{data.title}</p><p className="mt-1.5 font-mono text-xs text-[#5c5955]">{data.subtitle}</p></div>
+        <Ant className="size-7 text-[#fc5000]" />
       </div>
       <ul className="mt-4 border-y border-dashed border-[#17130f]/25 py-2">
         {data.rules.map((r) => (
@@ -32,8 +32,8 @@ export function Slip({ data, className = "" }: { data: SlipData; className?: str
         ))}
       </ul>
       <div className="mt-3 flex items-end justify-between gap-4">
-        <p className="font-mono text-xs leading-5 text-[#574d42]">Block {data.block}<br />{data.digest.slice(0, 18)}…</p>
-        <span className="stamp text-sm text-[#a3431d]">{data.recorded ? "Onchain" : "Checked"}</span>
+        <p className="font-mono text-xs leading-5 text-[#4a4845]">Block {data.block}<br />{data.digest.slice(0, 18)}…</p>
+        <span className="stamp text-sm text-[#a83400]">{data.recorded ? "Onchain" : "Checked"}</span>
       </div>
       <div className="mt-3"><DigestBars digest={data.digest} /></div>
     </div>

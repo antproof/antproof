@@ -45,10 +45,10 @@ export function CheckView({ initial, sourceNote }: { initial: CheckPayload; sour
 
   return (
     <Wrap className="pt-10 sm:pt-14">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.42fr)]">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3"><SourceTag status={result.source.status} /><span className="text-sm text-ink-3">{chainName(check.chainId)}</span></div>
-          <h1 className="mt-4 text-[44px] [overflow-wrap:anywhere] sm:text-[68px]">{name}</h1>
+          <h1 className="mt-4 text-[clamp(44px,5vw,104px)] [overflow-wrap:anywhere]">{name}</h1>
           <p className="mt-2 text-ink-2">{result.inspection.token?.name} <Hash value={check.address} chainId={check.chainId} /></p>
           <p className="mt-5 max-w-[56ch] text-[17px] text-ink-2 [overflow-wrap:anywhere]">{lead}</p>
           <div className="mt-6 max-w-[520px]"><VerdictBar {...check} /></div>
@@ -63,10 +63,10 @@ export function CheckView({ initial, sourceNote }: { initial: CheckPayload; sour
         <motion.div initial={{ opacity: 0, y: -28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className="mx-auto w-full max-w-[340px] drop-shadow-[0_14px_22px_rgb(23_19_15/0.18)]"><Slip data={slipData(result, check.digest, !!proof)} /></motion.div>
       </div>
 
-      {check.changes.length > 0 && <section className="mt-12"><h2 className="mb-4 text-[28px]">Changed since the last check</h2><ChangeTable changes={check.changes} /></section>}
+      {check.changes.length > 0 && <section className="mt-12"><h2 className="mb-6 text-[clamp(32px,2.4vw,48px)] capitalize">Changed since the last check</h2><ChangeTable changes={check.changes} /></section>}
 
-      <div className="mt-12 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section className="min-w-0"><h2 className="mb-4 text-[28px]">Rule by rule</h2><RuleList rules={result.rules} /></section>
+      <div className="mt-12 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.42fr)]">
+        <section className="min-w-0"><h2 className="mb-6 text-[clamp(32px,2.4vw,48px)] capitalize">Rule by rule</h2><RuleList rules={result.rules} /></section>
         <aside className="space-y-4 lg:pt-[52px]">
           <div className="panel p-5 text-sm"><h3 className="mb-1 text-lg">What is deployed</h3><InspectionPanel result={result} /></div>
           <div className="panel p-5"><SourcePanel report={result.source.target} title={result.source.implementation ? "Proxy source" : "Source"} />{sourceNote && <p className="mt-3 text-sm text-ink-2">{sourceNote}</p>}</div>
@@ -96,7 +96,7 @@ function Progress({ check, retry, retrying }: { check: CheckPayload; retry: () =
     <Wrap className="grid grid-cols-1 min-h-[70svh] items-center gap-12 py-14 lg:grid-cols-2">
       <div aria-live="polite">
         <Ant className="size-24 text-accent" spin={!failed} />
-        <h1 className="mt-8 text-[42px] sm:text-[60px]">{failed ? "This one did not print" : "Checking the rules"}</h1>
+        <h1 className="mt-8 text-[clamp(44px,4.4vw,88px)] capitalize">{failed ? "This one did not print" : "Checking the rules"}</h1>
         <p className="mt-4 max-w-[48ch] text-[17px] text-ink-2">{failed ? check.error : `Everything is read at one block, so the answer is reproducible. Most checks take 3 to 20 seconds.`}</p>
         <p className="mt-4"><Hash value={check.address} chainId={check.chainId} full /></p>
         {failed && <div className="mt-6 flex gap-2"><Button tone="accent" onClick={retry} disabled={retrying}>Try again</Button><ButtonLink href="/">Use another address</ButtonLink></div>}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { chainName, shortAddress } from "@/lib/format";
 import { CATEGORIES } from "@/lib/inputs";
-import { cx, SourceTag, VerdictBar } from "./ui";
+import { SourceTag, VerdictBar } from "./ui";
 
 type Row = { id: string; chainId: number; address: string; title: string; category: string; description: string | null; website: string | null; sourceStatus: string | null; passCount: number; failCount: number; unknownCount: number; errorCount: number };
 
@@ -17,7 +17,7 @@ export function DirectoryGrid({ rows }: { rows: unknown }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        {[null, ...categories].map((c) => <button key={c ?? "all"} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={cx("h-10 rounded-xl px-4 text-sm transition-colors", category === c ? "bg-ink text-bg" : "bg-raised text-ink-2 hover:text-ink")}>{c ?? "All"}</button>)}
+        {[null, ...categories].map((c) => <button key={c ?? "all"} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className="pill-tab">{c ?? "All"}</button>)}
         <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Filter by name or address" aria-label="Filter directory" className="field ml-auto w-full text-sm sm:w-[260px]" />
       </div>
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

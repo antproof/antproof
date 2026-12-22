@@ -30,7 +30,7 @@ export default async function ContractPage(props: Props) {
   return (
     <Wrap className="pt-10 sm:pt-14">
       <header className="flex flex-wrap items-end justify-between gap-8">
-        <div className="min-w-0"><p className="text-sm text-ink-3">{chainName(chainId)}</p><h1 className="mt-2 text-[44px] [overflow-wrap:anywhere] sm:text-[64px]">{latest ? label(latest) : shortAddress(address)}</h1><p className="mt-2"><Hash value={address} chainId={chainId} full /></p>{listing?.status === "LISTED" && <p className="mt-3 max-w-[60ch] text-ink-2">{listing.description}</p>}</div>
+        <div className="min-w-0"><p className="text-sm text-ink-3">{chainName(chainId)}</p><h1 className="mt-2 text-[clamp(44px,5vw,104px)] [overflow-wrap:anywhere]">{latest ? label(latest) : shortAddress(address)}</h1><p className="mt-2"><Hash value={address} chainId={chainId} full /></p>{listing?.status === "LISTED" && <p className="mt-3 max-w-[60ch] text-ink-2">{listing.description}</p>}</div>
         <ContractActions chainId={chainId} address={address} skillId={latest?.skillId ?? "token-core"} />
       </header>
       {latest ? (
@@ -39,9 +39,9 @@ export default async function ContractPage(props: Props) {
             <div className="panel p-6"><div className="flex items-start justify-between gap-4"><h2 className="text-2xl">Latest verdicts</h2><SourceTag status={latest.sourceStatus} /></div><div className="mt-6"><VerdictBar {...latest} /></div><TextLink href={`/check/${latest.id}`} className="mt-5">Read the evidence</TextLink></div>
             <div className="panel p-6"><Facts rows={[["Last inspected block", count(latest.blockNumber!)], ["Last check", when(latest.finishedAt!)], ["Checks on file", count(checks.length)], ...(proofs.length ? [["Onchain proofs", count(proofs.length)] as [string, string]] : [])]} /></div>
           </div>
-          <section className="mt-12"><h2 className="mb-4 text-[28px]">Every check, in order</h2><History checks={plain(checks)} /></section>
-          {changes.length > 0 && <section className="mt-12"><h2 className="mb-4 text-[28px]">What changed</h2><ChangeTable changes={changes} /></section>}
-          {proofs.length > 0 && <section className="mt-12"><h2 className="mb-4 text-[28px]">On the record</h2><ul className="panel divide-y divide-line">{proofs.map((p) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><TextLink href={`/proof/${p.id}`}>{p.label === "OFFICIAL" ? "Official proof" : "Community proof"}</TextLink><span className="text-ink-2">Block {count(p.blockNumber)}</span><span className="text-sm text-ink-3">{when(p.recordedAt)}</span></li>)}</ul></section>}
+          <section className="mt-12"><h2 className="mb-6 text-[clamp(32px,2.4vw,48px)] capitalize">Every check, in order</h2><History checks={plain(checks)} /></section>
+          {changes.length > 0 && <section className="mt-12"><h2 className="mb-6 text-[clamp(32px,2.4vw,48px)] capitalize">What changed</h2><ChangeTable changes={changes} /></section>}
+          {proofs.length > 0 && <section className="mt-12"><h2 className="mb-6 text-[clamp(32px,2.4vw,48px)] capitalize">On the record</h2><ul className="panel divide-y divide-line">{proofs.map((p) => <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><TextLink href={`/proof/${p.id}`}>{p.label === "OFFICIAL" ? "Official proof" : "Community proof"}</TextLink><span className="text-ink-2">Block {count(p.blockNumber)}</span><span className="text-sm text-ink-3">{when(p.recordedAt)}</span></li>)}</ul></section>}
           <section className="mt-12"><SourceImport chainId={chainId} address={address} initial={plain(imports)} /></section>
         </>
       ) : <div className="mt-10"><Notice title="First one here"><p>Nobody has checked this contract yet. Run a check and its history starts at the current block.</p></Notice></div>}

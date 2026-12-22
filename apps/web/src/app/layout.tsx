@@ -1,6 +1,6 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Geist_Mono, Instrument_Sans } from "next/font/google";
+import { Archivo, DM_Sans, Geist_Mono } from "next/font/google";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { Chrome } from "@/components/chrome";
@@ -10,8 +10,8 @@ import { Providers } from "@/components/providers";
 import { env } from "@/lib/env";
 import { siteConfig } from "@/lib/site";
 
-const head = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-head", display: "swap" });
-const text = Instrument_Sans({ subsets: ["latin"], variable: "--font-text", display: "swap" });
+const head = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-head", display: "swap" });
+const text = DM_Sans({ subsets: ["latin"], variable: "--font-text", display: "swap" });
 const code = Geist_Mono({ subsets: ["latin"], variable: "--font-code", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = "Paste a contract on Robinhood Chain. See who can mint, pause or upgrade it, with evidence, and put the result onchain.";
   return { metadataBase: new URL(env().PUBLIC_URL), title: { default: title, template: "%s | ANTPROOF" }, description, openGraph: { title, description, siteName: "ANTPROOF", type: "website" }, twitter: { card: "summary_large_image", site: "@AntProofTech" } };
 }
-export const viewport: Viewport = { themeColor: [{ color: "#f6f1ea" }] };
+export const viewport: Viewport = { themeColor: [{ color: "#e2e2df" }] };
 
 const themeScript = `try{if(localStorage.getItem("antproof-theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}`;
 
