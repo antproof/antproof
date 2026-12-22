@@ -190,8 +190,6 @@
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
-/* Short desktop screens keep the seal large: two rules per belt slip. Unlayered, so it beats the flex utility. */
-@media (min-width: 64rem) and (max-height: 900px) { .slip-compact li:nth-child(n + 3) { display: none; } }
 .slip-hit { animation: slip-hit 360ms var(--ease-out); }
 @keyframes slip-hit { 30% { transform: translateY(6px) scale(0.97); } }
 .slip-drop { animation: slip-drop 480ms var(--ease-out) both; }

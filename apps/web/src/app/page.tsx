@@ -45,7 +45,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
             slips={slips}
             top={
               <>
-                <h1 className="text-[clamp(44px,11vw,72px)] capitalize lg:text-[clamp(40px,3.9vw,84px)]">Check the rules.{" "}<br className="lg:hidden" />Record the proof.</h1>
+                <h1 className="text-[clamp(44px,11vw,72px)] capitalize lg:text-[clamp(40px,3.6vw,76px)]">Check the rules.{" "}<br className="lg:hidden" />Record the proof.</h1>
                 <p className="mx-auto mt-3 max-w-[60ch] text-[17px] text-ink-2 lg:max-w-none">Drop any Robinhood Chain contract. Every rule answered with evidence, stamped onchain.</p>
               </>
             }

@@ -7,18 +7,20 @@ import { ANT_PATH, LINK_PATH } from "@/lib/logo";
 import { STAMP_EVENT } from "@/lib/stamp";
 
 const FIELD = /* glsl */ `
-  varying vec2 vUv; uniform float uTime, uRipple; uniform vec2 uRes, uPointer, uOrigin; uniform vec3 uBase, uDot, uLit;
+  varying vec2 vUv; uniform float uTime, uRipple; uniform vec2 uRes, uPointer, uOrigin; uniform vec4 uCalm; uniform vec3 uBase, uDot, uLit;
   float wave(vec2 p) { return sin(p.x * 2.1 + uTime * .22) + sin(p.y * 2.7 - uTime * .17) + sin((p.x + p.y) * 1.6 + uTime * .13) + sin(length(p - vec2(.6, -.2)) * 4.2 - uTime * .3); }
   void main() {
     vec2 px = vUv * uRes; float cell = 16.0; vec2 id = floor(px / cell); vec2 local = fract(px / cell) - .5;
     vec2 p = (id * cell / uRes.y - vec2(.5 * uRes.x / uRes.y, .5)) * 2.0;
-    float v = wave(p) * .125 + .5;
+    float v = wave(p) * .11 + .46;
     float d = distance(id * cell, uPointer * uRes) / uRes.y;
-    v += smoothstep(.34, .0, d) * .34;
-    float ring = distance(p, uOrigin); v += (1. - uRipple) * smoothstep(.16, .0, abs(ring - uRipple * 2.6)) * .9;
-    float r = clamp(v, .06, .98) * .56;
+    v += smoothstep(.34, .0, d) * .3;
+    float ring = (1. - uRipple) * smoothstep(.16, .0, abs(distance(p, uOrigin) - uRipple * 2.6));
+    // A calm oval behind the seal and the ticket under it, so the eye lands there. The ripple still crosses it.
+    float calm = smoothstep(1., .4, length((p - uCalm.xy) / uCalm.zw)) * (1. - ring);
+    float r = clamp(v + ring * .9, .06, .98) * .5 * (1. - calm * .85);
     float a = smoothstep(r, r - .1, length(local));
-    gl_FragColor = vec4(mix(uBase, mix(uDot, uLit, smoothstep(.62, 1.05, v)), a), 1.0);
+    gl_FragColor = vec4(mix(uBase, mix(uDot, uLit, smoothstep(.15, .6, ring)), a), 1.0);
   }`;
 
 function shapesOf(path: string) {
@@ -80,7 +82,7 @@ export default function SealScene({ onReady, anchor }: { onReady: () => void; an
     scene.add(key);
 
     const uniforms = {
-      uTime: { value: 8 }, uRipple: { value: 1 }, uRes: { value: new THREE.Vector2(1, 1) }, uPointer: { value: new THREE.Vector2(-1, -1) }, uOrigin: { value: new THREE.Vector2(0, 0) },
+      uTime: { value: 8 }, uRipple: { value: 1 }, uRes: { value: new THREE.Vector2(1, 1) }, uPointer: { value: new THREE.Vector2(-1, -1) }, uOrigin: { value: new THREE.Vector2(0, 0) }, uCalm: { value: new THREE.Vector4(0, 0, 1, 1) },
       uBase: { value: new THREE.Color("#524ae9").convertLinearToSRGB() }, uDot: { value: new THREE.Color("#d66f47").convertLinearToSRGB() }, uLit: { value: new THREE.Color("#f5f28e").convertLinearToSRGB() },
     };
     const field = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, .999, 1.); }", fragmentShader: FIELD, depthWrite: false }));
@@ -119,9 +121,11 @@ export default function SealScene({ onReady, anchor }: { onReady: () => void; an
       const unit = (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z) / h; // world units per CSS pixel at z = 0
       const stage = element.getBoundingClientRect();
       const box = anchor.current?.getBoundingClientRect() ?? new DOMRect(stage.left + w * 0.2, stage.top + h * 0.2, w * 0.6, h * 0.4);
+      // The seal tops out at 340px tall and sits right above the slot; any room left over stays open under the headline.
+      const tall = Math.min(box.height, 340);
       const cx = box.left - stage.left + box.width / 2;
-      const cy = box.top - stage.top + box.height / 2;
-      const scale = Math.min(box.width / (975 * 0.0034 * 1.12), box.height / (640 * 0.0034 * 1.18)) * unit;
+      const cy = box.bottom - stage.top - tall / 2;
+      const scale = Math.min(box.width / (975 * 0.0034 * 1.12), tall / (640 * 0.0034 * 1.18)) * unit;
       seal.scale.setScalar(scale);
       seal.position.x = (cx - w / 2) * unit;
       rest.y = (h / 2 - cy) * unit;
@@ -130,6 +134,8 @@ export default function SealScene({ onReady, anchor }: { onReady: () => void; an
       // The shader works in units of half the stage height, with y up, centred on the stage.
       const slot = box.bottom - stage.top;
       uniforms.uOrigin.value.set(((cx - w / 2) / h) * 2, ((h / 2 - slot) / h) * 2);
+      const sealWidth = (975 * 0.0034 * scale) / unit;
+      uniforms.uCalm.value.set(uniforms.uOrigin.value.x, uniforms.uOrigin.value.y, (Math.max(sealWidth * 0.85, 220) / h) * 2, ((box.height * 0.6 + 200) / h) * 2);
       draw();
     };
 

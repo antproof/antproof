@@ -1,20 +1,45 @@
 "use client";
+import type { Verdict } from "@antproof/engine/client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { shortAddress } from "@/lib/format";
+import { shortAddress, VERDICT_LABEL } from "@/lib/format";
 import { stamp, STAMP_EVENT, type StampDetail } from "@/lib/stamp";
-import { Slip, type SlipData } from "./slip";
+import { Ant } from "./logo";
+import { DigestBars } from "./slip";
+import { cx } from "./ui";
 
-export type BeltSlip = { id: string; slip: SlipData };
+export type BeltSlip = { id: string; title: string; block: string; digest: string; recorded: boolean; tally: [Verdict, number][] };
 
-const EVERY = 2800; // one slip per cycle
+const EVERY = 2800; // one ticket per cycle
 const TRAVEL = 700; // belt move, the duration-700 below
 const PRESS = 260; // from stamp() to the seal's lowest point, the press curve in seal-scene
-const STEPS = [{ id: "rebuild", title: "Rebuild the code" }, { id: "trace", title: "Trace the power" }, { id: "stamp", title: "Stamp the result" }];
+const CHIP: Record<Verdict, string> = { FAIL: "bg-[#a82c17]/10 text-[#a82c17]", PASS: "bg-[#146350]/10 text-[#146350]", UNKNOWN: "bg-[#4a4845]/10 text-[#4a4845]", ERROR: "bg-[#4a4845]/10 text-[#4a4845]", NOT_APPLICABLE: "bg-[#4a4845]/10 text-[#4a4845]" };
+
+// A short paper ticket: what was checked, how the rules came out, and the digest barcode the stamp lands on.
+function Ticket({ title, line, chips, digest, mark, stamped, hit, dim }: { title: string; line: string; chips: [string, string][]; digest: string; mark: string; stamped: boolean; hit?: boolean; dim?: boolean }) {
+  return (
+    <div className={cx("slip slip-compact relative", hit && "slip-hit")} data-stamped={stamped}>
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 truncate font-display text-[22px] leading-none font-semibold">{title}</p>
+        <Ant className="size-5 shrink-0 text-[#d66f47]" />
+      </div>
+      <p className="mt-1.5 truncate font-mono text-xs text-[#5c5955]">{line}</p>
+      <div className="mt-3 flex min-h-[50px] flex-wrap content-start gap-1.5">{chips.map(([label, tone]) => <span key={label} className={cx("rounded-full px-2.5 py-0.5 font-mono text-[12px] font-medium", tone)}>{label}</span>)}</div>
+      <div className="mt-3 flex border-t border-dashed border-[#17130f]/25 pt-3"><DigestBars digest={digest} height={22} /></div>
+      <span className="stamp stamp-mark absolute right-4 bottom-7 text-sm text-[#a83400]">{mark}</span>
+      {/* Tickets beside the slot sit under a violet veil, solid paper so the halftone never shows through. */}
+      <span className={cx("pointer-events-none absolute inset-0 bg-[#524ae9]/55 transition-opacity duration-700", !dim && "opacity-0")} aria-hidden />
+    </div>
+  );
+}
+
+const ticketOf = (s: BeltSlip, stamped: boolean, hit?: boolean, dim?: boolean) => (
+  <Ticket title={s.title} line={`Block ${s.block}`} chips={s.tally.map(([v, n]) => [`${n} ${VERDICT_LABEL[v]}`, CHIP[v]])} digest={s.digest} mark={s.recorded ? "Onchain" : "Checked"} stamped={stamped} hit={hit} dim={dim} />
+);
 
 export function StampBelt({ slips }: { slips: BeltSlip[] }) {
-  // The list repeats so the slip that wraps from the left end to the right end always does it off screen.
-  const ring = slips.length > 1 ? Array.from({ length: Math.ceil(9 / slips.length) * slips.length }, (_, i) => slips[i % slips.length]!) : slips;
+  // The list repeats so every move has a hidden ticket on each side to slide in from and out to.
+  const ring = slips.length > 1 ? Array.from({ length: Math.ceil(6 / slips.length) * slips.length }, (_, i) => slips[i % slips.length]!) : slips;
   const size = ring.length;
   const half = Math.floor(size / 2);
   const root = useRef<HTMLDivElement>(null);
@@ -53,7 +78,7 @@ export function StampBelt({ slips }: { slips: BeltSlip[] }) {
       stamp();
       later(PRESS, () => setPressed(true));
     };
-    // The first slip under the seal is stamped soon after the hero shows, then the belt moves on.
+    // The first ticket under the seal is stamped soon after the hero shows, then the belt moves on.
     if (fresh.current) later(900, press);
     fresh.current = false;
     const cycle = window.setInterval(() => {
@@ -68,7 +93,7 @@ export function StampBelt({ slips }: { slips: BeltSlip[] }) {
     };
   }, [moving]);
 
-  // A check started from the form drops its own slip into the slot and gets stamped there.
+  // A check started from the form drops its own ticket into the slot and gets stamped there.
   useEffect(() => {
     const timers: number[] = [];
     const onStamp = (event: Event) => {
@@ -76,7 +101,7 @@ export function StampBelt({ slips }: { slips: BeltSlip[] }) {
       if (!detail) return;
       const at = Date.now();
       setMine({ ...detail, at, pressed: false });
-      timers.push(window.setTimeout(() => setMine((m) => m?.at === at ? { ...m, pressed: true } : m), PRESS));
+      timers.push(window.setTimeout(() => setMine((m) => (m?.at === at ? { ...m, pressed: true } : m)), PRESS));
       timers.push(window.setTimeout(() => setMine((m) => (m?.at === at ? null : m)), 9000));
     };
     addEventListener(STAMP_EVENT, onStamp);
@@ -90,42 +115,38 @@ export function StampBelt({ slips }: { slips: BeltSlip[] }) {
   return (
     <div
       ref={root}
-      className="relative overflow-x-clip [--pitch:252px] [--slip:228px] [mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)] sm:[--pitch:276px] sm:[--slip:248px]"
+      className="relative overflow-x-clip [--pitch:208px] [--slip:220px] sm:[--pitch:256px] sm:[--slip:236px]"
       onPointerEnter={() => setHold(true)}
       onPointerLeave={() => setHold(false)}
       onFocus={() => setHold(true)}
       onBlur={() => setHold(false)}
     >
-      {/* The belt under the slips; its stripes travel one slip per cycle. */}
-      <div
-        className="absolute inset-x-0 bottom-0 h-3 rounded-full bg-[#3d35c9] transition-[background-position] duration-700 ease-out"
-        style={{ backgroundImage: "repeating-linear-gradient(90deg, rgb(255 255 255 / 0.22) 0 12px, transparent 12px 24px)", backgroundPositionX: `calc(${-step} * var(--pitch))` }}
-        aria-hidden
-      />
-      {/* An invisible slip gives the belt its height. */}
-      <div className="invisible mx-auto w-[var(--slip)] pb-2" aria-hidden><Slip compact data={ring[0]!.slip} /></div>
+      {/* The bed the tickets ride on. */}
+      <div className="absolute inset-x-[14%] bottom-0 h-px bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.5),transparent)]" aria-hidden />
+      {/* An invisible ticket gives the belt its height. */}
+      <div className="invisible mx-auto w-[var(--slip)] pb-4" aria-hidden>{ticketOf(ring[0]!, true)}</div>
       <ul aria-label="Latest checks on the belt">
-        {ring.map(({ id, slip }, i) => {
+        {ring.map((s, i) => {
           const offset = ((((i - step) % size) + size + half) % size) - half;
-          const near = Math.abs(offset) <= 1;
+          const shown = Math.abs(offset) <= 1;
           const hit = offset === 0 && pressed;
           return (
             <li
               key={i}
-              className="absolute top-0 left-1/2 -ml-[calc(var(--slip)/2)] w-[var(--slip)] transition-transform duration-700 ease-out"
-              style={{ transform: `translateX(calc(${offset} * var(--pitch))) rotate(${offset ? (i % 2 ? 2.4 : -1.8) : 0}deg)`, transition: offset === size - 1 - half ? "none" : undefined }}
-              aria-hidden={!near}
+              className={cx("absolute top-0 left-1/2 -ml-[calc(var(--slip)/2)] w-[var(--slip)] origin-bottom transition-[transform,opacity] duration-700 ease-out", !shown && "pointer-events-none")}
+              style={{ transform: `translateX(calc(${offset} * var(--pitch))) scale(${offset ? 0.84 : 1})`, opacity: shown ? 1 : 0, transition: offset === size - 1 - half ? "none" : undefined }}
+              aria-hidden={!shown}
             >
-              <Link href={`/check/${id}`} tabIndex={near ? 0 : -1} className="block drop-shadow-[0_14px_18px_rgb(20_14_92/0.35)] transition-transform duration-300 ease-out hover:-translate-y-3" aria-label={`Open the check of ${slip.title}`}>
-                <Slip compact data={slip} stamped={offset < 0 || hit} className={hit ? "slip-hit" : ""} />
+              <Link href={`/check/${s.id}`} tabIndex={shown ? 0 : -1} className="block drop-shadow-[0_16px_22px_rgb(20_14_92/0.3)] transition-transform duration-300 ease-out hover:-translate-y-2" aria-label={`Open the check of ${s.title}`}>
+                {ticketOf(s, offset < 0 || hit, hit, offset !== 0)}
               </Link>
             </li>
           );
         })}
       </ul>
       {mine && (
-        <div key={mine.at} className="slip-drop absolute top-0 left-1/2 z-10 -ml-[calc(var(--slip)/2)] w-[var(--slip)] drop-shadow-[0_14px_18px_rgb(20_14_92/0.35)]" role="status">
-          <Slip compact stamped={mine.pressed} className={mine.pressed ? "slip-hit" : ""} data={{ title: shortAddress(mine.address), subtitle: `${mine.pack} on ${mine.network}`, digest: mine.address, recorded: false, mark: "Checking", rules: STEPS }} />
+        <div key={mine.at} className="slip-drop absolute top-0 left-1/2 z-10 -ml-[calc(var(--slip)/2)] w-[var(--slip)] drop-shadow-[0_16px_22px_rgb(20_14_92/0.3)]" role="status">
+          <Ticket title={shortAddress(mine.address)} line={`${mine.pack} on ${mine.network}`} chips={[["Queued", CHIP.UNKNOWN]]} digest={mine.address} mark="Checking" stamped={mine.pressed} hit={mine.pressed} />
         </div>
       )}
     </div>

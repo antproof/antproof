@@ -14,7 +14,8 @@ export async function latestChecks(take = 6, where: { chainId?: number; address?
   return getServer().db.analysis.findMany({ where: { status: "DONE", skillId: { not: "source-match" }, ...where }, orderBy: { finishedAt: "desc" }, distinct: ["chainId", "address"], take, select: checkSummary });
 }
 
-// Slips for the hero belt: the latest finished checks that carry a digest, one per contract.
+// Tickets for the hero belt: the latest finished checks that carry a digest, one per contract, with their verdict counts.
+const TALLY: Verdict[] = ["FAIL", "PASS", "UNKNOWN", "ERROR"];
 export async function heroSlips(take = 6) {
   const rows = await getServer().db.analysis.findMany({
     where: { status: "DONE", skillId: { not: "source-match" }, digest: { not: null } },
@@ -22,8 +23,12 @@ export async function heroSlips(take = 6) {
     select: { id: true, result: true, digest: true, _count: { select: { proofs: true } } },
   });
   return rows.flatMap(({ id, result, digest, _count }) => {
-    const slip = result && digest ? slipData(result as unknown as AnalysisResult, digest, _count.proofs > 0, 3) : null;
-    return slip?.rules.length ? [{ id, slip }] : [];
+    if (!result || !digest) return [];
+    const r = result as unknown as AnalysisResult;
+    const counts = countVerdicts(r);
+    const tally = TALLY.filter((v) => counts[v] > 0).map((v) => [v, counts[v]] as [Verdict, number]);
+    const { title, block } = slipData(r, digest, false, 0);
+    return tally.length ? [{ id, title, block, digest, recorded: _count.proofs > 0, tally }] : [];
   });
 }
 
