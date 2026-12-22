@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
@@ -7,7 +7,7 @@ import { ANT_PATH, LINK_PATH } from "@/lib/logo";
 import { STAMP_EVENT } from "@/lib/stamp";
 
 const FIELD = /* glsl */ `
-  varying vec2 vUv; uniform float uTime, uRipple; uniform vec2 uRes, uPointer; uniform vec3 uBase, uDot, uLit;
+  varying vec2 vUv; uniform float uTime, uRipple; uniform vec2 uRes, uPointer, uOrigin; uniform vec3 uBase, uDot, uLit;
   float wave(vec2 p) { return sin(p.x * 2.1 + uTime * .22) + sin(p.y * 2.7 - uTime * .17) + sin((p.x + p.y) * 1.6 + uTime * .13) + sin(length(p - vec2(.6, -.2)) * 4.2 - uTime * .3); }
   void main() {
     vec2 px = vUv * uRes; float cell = 16.0; vec2 id = floor(px / cell); vec2 local = fract(px / cell) - .5;
@@ -15,7 +15,7 @@ const FIELD = /* glsl */ `
     float v = wave(p) * .125 + .5;
     float d = distance(id * cell, uPointer * uRes) / uRes.y;
     v += smoothstep(.34, .0, d) * .34;
-    float ring = distance(p, vec2(.0, .0)); v += (1. - uRipple) * smoothstep(.16, .0, abs(ring - uRipple * 2.6)) * .9;
+    float ring = distance(p, uOrigin); v += (1. - uRipple) * smoothstep(.16, .0, abs(ring - uRipple * 2.6)) * .9;
     float r = clamp(v, .06, .98) * .56;
     float a = smoothstep(r, r - .1, length(local));
     gl_FragColor = vec4(mix(uBase, mix(uDot, uLit, smoothstep(.62, 1.05, v)), a), 1.0);
@@ -42,7 +42,8 @@ function solid(shapes: THREE.Shape[], depth: number, bevel: number) {
   return geometry;
 }
 
-export default function SealScene({ onReady }: { onReady: () => void }) {
+// The seal fills `anchor`, a box the page lays out, and its ripple starts where the anchor meets the belt.
+export default function SealScene({ onReady, anchor }: { onReady: () => void; anchor: RefObject<HTMLElement | null> }) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -79,7 +80,7 @@ export default function SealScene({ onReady }: { onReady: () => void }) {
     scene.add(key);
 
     const uniforms = {
-      uTime: { value: 8 }, uRipple: { value: 1 }, uRes: { value: new THREE.Vector2(1, 1) }, uPointer: { value: new THREE.Vector2(-1, -1) },
+      uTime: { value: 8 }, uRipple: { value: 1 }, uRes: { value: new THREE.Vector2(1, 1) }, uPointer: { value: new THREE.Vector2(-1, -1) }, uOrigin: { value: new THREE.Vector2(0, 0) },
       uBase: { value: new THREE.Color("#524ae9").convertLinearToSRGB() }, uDot: { value: new THREE.Color("#d66f47").convertLinearToSRGB() }, uLit: { value: new THREE.Color("#f5f28e").convertLinearToSRGB() },
     };
     const field = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, .999, 1.); }", fragmentShader: FIELD, depthWrite: false }));
@@ -107,18 +108,28 @@ export default function SealScene({ onReady }: { onReady: () => void }) {
     seal.add(ant);
     scene.add(seal);
 
+    // Logo geometry is 975 x 640 SVG units at 0.0034 a unit; the slack leaves room for the tilt.
+    const rest = { y: 0, dip: 0 };
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = element;
       renderer.setSize(w, h);
       uniforms.uRes.value.set(w, h);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      const visible = 2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
-      // A wide stage has cut-outs on its top-left and bottom-right, so the seal sits in the open upper right.
-      const wide = w > h * 1.3;
-      seal.scale.setScalar(wide ? visible * 0.19 : Math.min((visible * camera.aspect * 0.8) / 3.2, (visible * 0.62) / 2.15));
-      seal.position.x = wide ? visible * camera.aspect * 0.18 : 0;
-      seal.position.y = wide ? visible * 0.1 : h > w ? visible * (w < 480 ? 0.22 : 0.12) : visible * 0.05;
+      const unit = (2 * Math.tan((camera.fov * Math.PI) / 360) * camera.position.z) / h; // world units per CSS pixel at z = 0
+      const stage = element.getBoundingClientRect();
+      const box = anchor.current?.getBoundingClientRect() ?? new DOMRect(stage.left + w * 0.2, stage.top + h * 0.2, w * 0.6, h * 0.4);
+      const cx = box.left - stage.left + box.width / 2;
+      const cy = box.top - stage.top + box.height / 2;
+      const scale = Math.min(box.width / (975 * 0.0034 * 1.12), box.height / (640 * 0.0034 * 1.18)) * unit;
+      seal.scale.setScalar(scale);
+      seal.position.x = (cx - w / 2) * unit;
+      rest.y = (h / 2 - cy) * unit;
+      rest.dip = 640 * 0.0034 * scale * 0.16;
+      seal.position.y = rest.y;
+      // The shader works in units of half the stage height, with y up, centred on the stage.
+      const slot = box.bottom - stage.top;
+      uniforms.uOrigin.value.set(((cx - w / 2) / h) * 2, ((h / 2 - slot) / h) * 2);
       draw();
     };
 
@@ -137,6 +148,7 @@ export default function SealScene({ onReady }: { onReady: () => void }) {
       seal.rotation.x += (target.x - seal.rotation.x) * Math.min(1, delta * 5);
       seal.rotation.y += (target.y + Math.sin(uniforms.uTime.value * 0.4) * 0.05 - seal.rotation.y) * Math.min(1, delta * 5);
       seal.position.z = -push * 0.62;
+      seal.position.y = rest.y - push * rest.dip;
       ant.rotation.z += delta * (0.12 + push * 5);
       draw();
       frame = requestAnimationFrame(tick);
@@ -172,6 +184,7 @@ export default function SealScene({ onReady }: { onReady: () => void }) {
       if (!live) return;
       seen.observe(element);
       sized.observe(element);
+      if (anchor.current) sized.observe(anchor.current);
       addEventListener("pointermove", move, { passive: true });
       addEventListener(STAMP_EVENT, stamp);
       element.addEventListener("click", stamp);
@@ -199,7 +212,7 @@ export default function SealScene({ onReady }: { onReady: () => void }) {
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [onReady]);
+  }, [onReady, anchor]);
 
   return <div ref={host} className="absolute inset-0 [&>canvas]:block" />;
 }

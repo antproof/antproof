@@ -2,7 +2,7 @@ import type { AnalysisResult } from "@antproof/engine/client";
 import { findSkill, SKILLS } from "@antproof/engine/skills";
 import { ArrowDown, FileCode2, FileJson2, Hash, RefreshCw, ScanSearch, Stamp } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { CheckCard } from "@/components/check-card";
 import { CheckForm } from "@/components/check-form";
 import { ContractList } from "@/components/contract-list";
@@ -13,12 +13,11 @@ import { McpConsole } from "@/components/mcp-console";
 import { Rail } from "@/components/rail";
 import { RuleChart } from "@/components/rule-chart";
 import { SkillTabs } from "@/components/skill-tabs";
-import { DigestBars, Slip } from "@/components/slip";
+import { DigestBars } from "@/components/slip";
 import { ButtonLink, cx, Display, Placeholder, SectionHead, Tri, VerdictTag, Wrap } from "@/components/ui";
 import { count, SOURCE_LABEL } from "@/lib/format";
-import { getFeed, getRuleStats, getStats, latestChecks } from "@/lib/queries";
+import { getFeed, getRuleStats, getStats, heroSlips, latestChecks } from "@/lib/queries";
 import { getServer } from "@/lib/server";
-import { slipData } from "@/lib/slip-data";
 import { env } from "@/lib/env";
 
 const skills = SKILLS.map(({ id, name }) => ({ id, name }));
@@ -28,8 +27,8 @@ const dots = (color: string) => ({ backgroundImage: `radial-gradient(circle, ${c
 export default async function Home({ searchParams }: { searchParams: Promise<{ skill?: string }> }) {
   const { skill } = await searchParams;
   const { db } = getServer();
-  const [stats, checks, feed, rules, featured, launch] = await Promise.all([
-    getStats(), latestChecks(8), getFeed(), getRuleStats(),
+  const [stats, checks, feed, rules, slips, featured, launch] = await Promise.all([
+    getStats(), latestChecks(8), getFeed(), getRuleStats(), heroSlips(6),
     db.analysis.findFirst({ where: { status: "DONE", failCount: { gt: 0 }, passCount: { gt: 0 }, symbol: { not: null } }, orderBy: [{ failCount: "desc" }, { finishedAt: "desc" }], include: { proofs: { take: 1 } } }),
     db.analysis.findFirst({ where: { status: "DONE", skillId: "pons-token", symbol: { not: null } }, orderBy: { finishedAt: "desc" }, select: { symbol: true, address: true } }),
   ]);
@@ -39,29 +38,23 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
 
   return (
     <>
-      {/* Hero: a halftone field with two cut-outs, the headline top left and the check form bottom right. */}
+      {/* Hero: a stamping machine. The seal presses the latest real checks as the belt carries them past. */}
       <div className="hero-band">
         <Wrap className="pt-6">
-          <div className="relative lg:h-[max(680px,calc(100svh-184px))]">
-            <div className="relative pb-8 lg:absolute lg:top-0 lg:left-0 lg:z-10 lg:rounded-br-[40px] lg:bg-bg lg:pr-12 lg:pb-10">
-              <h1 className="text-[clamp(48px,6.2vw,128px)] capitalize">Check the rules.<br />Record the proof.</h1>
-              <span className="corner corner-tl top-0 left-full hidden lg:block" aria-hidden />
-              <span className="corner corner-tl top-full left-0 hidden lg:block" aria-hidden />
-            </div>
-            <div className="relative lg:absolute lg:right-0 lg:bottom-0 lg:z-10 lg:w-[min(640px,48%)] lg:rounded-tl-[40px] lg:bg-bg lg:pt-10 lg:pl-10">
-              <p className="max-w-[46ch] text-[18px]">Paste any contract on Robinhood Chain. ANTPROOF recompiles its source, traces who can mint, pause or upgrade it, and puts the answer onchain.</p>
-              <div className="mt-6"><CheckForm skills={skills} defaultSkill={findSkill(skill ?? "")?.id} launch={launch?.symbol ? { symbol: launch.symbol, address: launch.address } : undefined} /></div>
-              <span className="corner corner-br right-full bottom-0 hidden lg:block" aria-hidden />
-              <span className="corner corner-br right-0 bottom-full hidden lg:block" aria-hidden />
-            </div>
-            <HeroStage className="relative mt-10 h-[480px] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
-              {result && featured?.digest && (
-                <Link href={`/check/${featured.id}`} className="absolute bottom-[-14px] left-4 w-[min(310px,calc(100%-32px))] transition-transform duration-300 ease-out hover:-translate-y-3 sm:left-10" aria-label={`Open the check of ${featured.symbol}`}>
-                  <Slip data={slipData(result, featured.digest, featured.proofs.length > 0, 4)} />
-                </Link>
-              )}
-            </HeroStage>
-          </div>
+          <HeroStage
+            slips={slips}
+            top={
+              <>
+                <h1 className="text-[clamp(44px,11vw,72px)] capitalize lg:text-[clamp(40px,3.9vw,84px)]">Check the rules.{" "}<br className="lg:hidden" />Record the proof.</h1>
+                <p className="mx-auto mt-3 max-w-[60ch] text-[17px] text-ink-2 lg:max-w-none">Drop any Robinhood Chain contract. Every rule answered with evidence, stamped onchain.</p>
+              </>
+            }
+            bottom={<CheckForm skills={skills} defaultSkill={findSkill(skill ?? "")?.id} launch={launch?.symbol ? { symbol: launch.symbol, address: launch.address } : undefined} />}
+            notes={[
+              <Fragment key="belt"><p className="text-white/70">On the belt</p><p className="mt-1">The latest checks, each read at a named block. Every barcode is drawn from the keccak256 digest of its result.</p></Fragment>,
+              <Fragment key="press"><p className="text-white/70">Under the press</p><p className="mt-1">Recording a proof writes the digest, the block and the skill hash to AntProofRecorder.</p></Fragment>,
+            ]}
+          />
         </Wrap>
       </div>
 

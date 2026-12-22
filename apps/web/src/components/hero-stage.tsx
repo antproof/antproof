@@ -1,26 +1,54 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ANT_PATH, LINK_PATH, LOGO_BOX } from "@/lib/logo";
+import { stamp } from "@/lib/stamp";
+import { StampBelt, type BeltSlip } from "./stamp-belt";
 import { cx } from "./ui";
 
 const SealScene = dynamic(() => import("./seal-scene"), { ssr: false });
+const DOTS = { backgroundImage: "radial-gradient(circle, var(--accent) 4.2px, transparent 5px)", backgroundSize: "16px 16px" };
 
-export function HeroStage({ children, className }: { children: ReactNode; className?: string }) {
+// The stamping machine. On wide screens one violet stage fills three rows: the headline cut-out on top, the seal and the belt
+// in the middle, the form cut-out at the bottom. On small screens the cut-outs stack above the stage.
+export function HeroStage({ top, bottom, slips, notes }: { top: ReactNode; bottom: ReactNode; slips: BeltSlip[]; notes: [ReactNode, ReactNode] }) {
   const [load, setLoad] = useState(false);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
+  const anchor = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const id = window.setTimeout(() => setLoad(true), 250);
     return () => clearTimeout(id);
   }, []);
+
   return (
-    <div className={cx("overflow-hidden rounded-[32px] bg-violet lg:rounded-[40px]", className)}>
-      <div className={cx("absolute inset-0 grid place-items-center transition-opacity duration-500", ready && "opacity-0")} style={{ backgroundImage: "radial-gradient(circle, var(--accent) 4.2px, transparent 5px)", backgroundSize: "16px 16px" }} aria-hidden>
-        <svg viewBox={LOGO_BOX} className="w-3/5 lg:w-1/4 lg:translate-x-[64%]"><path fill="#f7f6f3" fillRule="evenodd" d={LINK_PATH} /><path fill="#070607" d={ANT_PATH} /></svg>
+    <div className="grid grid-cols-1 lg:h-[max(700px,calc(100svh-132px))] lg:grid-rows-[auto_minmax(0,1fr)_auto]">
+      <div className="relative col-start-1 row-start-3 mt-10 overflow-hidden rounded-[32px] bg-violet lg:row-[1/4] lg:mt-0 lg:rounded-[40px]">
+        <div className={cx("absolute inset-0 transition-opacity duration-500", ready && "opacity-0")} style={DOTS} aria-hidden />
+        {load && <SealScene anchor={anchor} onReady={onReady} />}
+        {notes.map((note, i) => (
+          <div key={i} className={cx("absolute top-8 hidden w-[calc((100%_-_min(1180px,76%))/2_-_88px)] max-w-[260px] rounded-2xl bg-violet px-4 py-3 font-mono text-[12px] leading-[1.55] text-white min-[1840px]:block", i ? "right-8" : "left-8")}>{note}</div>
+        ))}
       </div>
-      {load && <SealScene onReady={onReady} />}
-      {children}
+
+      <div className="relative z-10 col-start-1 row-start-1 text-center lg:w-[min(1180px,76%)] lg:justify-self-center lg:rounded-b-[40px] lg:bg-bg lg:px-12 lg:pb-6">
+        {top}
+        <span className="corner corner-tr top-0 right-full hidden lg:block" aria-hidden />
+        <span className="corner corner-tl top-0 left-full hidden lg:block" aria-hidden />
+      </div>
+
+      <div className="relative z-10 col-start-1 row-start-3 mt-10 flex h-[560px] flex-col pb-5 lg:row-start-2 lg:mt-0 lg:h-auto lg:pt-2 lg:pb-5">
+        <button ref={anchor} type="button" onClick={() => stamp()} aria-label="Press the seal" className="relative grid min-h-0 flex-1 place-items-center rounded-[32px]">
+          <svg viewBox={LOGO_BOX} className={cx("h-[70%] max-w-[60%] transition-opacity duration-500", ready && "opacity-0")} aria-hidden><path fill="#f7f6f3" fillRule="evenodd" d={LINK_PATH} /><path fill="#070607" d={ANT_PATH} /></svg>
+        </button>
+        <StampBelt slips={slips} />
+      </div>
+
+      <div className="relative z-10 col-start-1 row-start-2 mt-2 lg:row-start-3 lg:mt-0 lg:w-[min(680px,54%)] lg:justify-self-center lg:rounded-t-[40px] lg:bg-bg lg:px-10 lg:pt-7">
+        {bottom}
+        <span className="corner corner-br right-full bottom-0 hidden lg:block" aria-hidden />
+        <span className="corner corner-bl left-full bottom-0 hidden lg:block" aria-hidden />
+      </div>
     </div>
   );
 }

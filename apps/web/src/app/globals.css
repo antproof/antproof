@@ -165,6 +165,8 @@
 .corner { position: absolute; width: 40px; height: 40px; pointer-events: none; }
 .corner-tl { background: radial-gradient(circle at 100% 100%, transparent 39.5px, var(--bg) 40px); }
 .corner-br { background: radial-gradient(circle at 0 0, transparent 39.5px, var(--bg) 40px); }
+.corner-tr { background: radial-gradient(circle at 0 100%, transparent 39.5px, var(--bg) 40px); }
+.corner-bl { background: radial-gradient(circle at 100% 0, transparent 39.5px, var(--bg) 40px); }
 
 /* Stat cards joined by a short bridge, like links of a chain. */
 @media (min-width: 640px) {
@@ -181,9 +183,19 @@
   -webkit-mask: var(--mask); mask: var(--mask);
 }
 .stamp { transform: rotate(-9deg); border: 2.5px solid currentColor; border-radius: 8px; padding: 3px 9px; font-family: var(--font-display); font-weight: 600; mix-blend-mode: multiply; }
+.slip-compact { --bite: 6px; padding: 16px 16px 20px; }
+/* Hero belt: the stamp lands with a slam and the paper dips under the press. */
+.slip .stamp-mark { transition: opacity 120ms linear, transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+.slip[data-stamped="false"] .stamp-mark { opacity: 0; transform: rotate(-18deg) scale(1.9); }
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+/* Short desktop screens keep the seal large: two rules per belt slip. Unlayered, so it beats the flex utility. */
+@media (min-width: 64rem) and (max-height: 900px) { .slip-compact li:nth-child(n + 3) { display: none; } }
+.slip-hit { animation: slip-hit 360ms var(--ease-out); }
+@keyframes slip-hit { 30% { transform: translateY(6px) scale(0.97); } }
+.slip-drop { animation: slip-drop 480ms var(--ease-out) both; }
+@keyframes slip-drop { from { opacity: 0; transform: translateY(-56px) scale(1.05); } }
 .rise { animation: rise 420ms var(--ease-out) both; }
 @keyframes spin-step { to { transform: rotate(360deg); } }
 .ant-spin { animation: spin-step 1.1s steps(8) infinite; }
@@ -193,7 +205,7 @@
 @keyframes nav-progress { from { opacity: 1; transform: scaleX(.1); } to { opacity: 1; transform: scaleX(.92); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rise { animation: none; }
+  .rise, .slip-hit, .slip-drop { animation: none; }
   *, ::before, ::after { transition-duration: 1ms !important; }
 }
 .cm-editor { font-size: 13px; background: transparent !important; }

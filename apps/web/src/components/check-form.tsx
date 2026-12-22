@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { isAddress } from "viem";
 import { post } from "@/lib/client-api";
+import { chainName } from "@/lib/format";
 import { stamp } from "@/lib/stamp";
 import { Ant } from "./logo";
 import { Button } from "./ui";
@@ -25,7 +26,7 @@ export function CheckForm({ skills, defaultSkill = "pons-token", launch }: { ski
     onSuccess: ({ id: checkId }) => router.push(`/check/${checkId}`),
   });
   const run = (body: { chainId: number; address: string; skill: string }) => {
-    stamp();
+    stamp({ address: body.address, network: chainName(body.chainId), pack: skills.find((s) => s.id === body.skill)?.name ?? body.skill });
     check.mutate(body);
   };
   const invalid = address.length > 0 && !isAddress(address.trim(), { strict: false });

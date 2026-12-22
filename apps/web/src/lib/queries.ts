@@ -4,6 +4,7 @@ import { SKILLS } from "@antproof/engine/skills";
 import type { Address } from "viem";
 import { checkSummary } from "./checks";
 import { getServer } from "./server";
+import { slipData } from "./slip-data";
 
 export type FeedItem = { id: string; kind: "check" | "change" | "record"; at: string; chainId: number; address: string; title: string; detail: string; href: string };
 
@@ -11,6 +12,19 @@ export const label = (row: { symbol?: string | null; name?: string | null; addre
 
 export async function latestChecks(take = 6, where: { chainId?: number; address?: string } = {}) {
   return getServer().db.analysis.findMany({ where: { status: "DONE", skillId: { not: "source-match" }, ...where }, orderBy: { finishedAt: "desc" }, distinct: ["chainId", "address"], take, select: checkSummary });
+}
+
+// Slips for the hero belt: the latest finished checks that carry a digest, one per contract.
+export async function heroSlips(take = 6) {
+  const rows = await getServer().db.analysis.findMany({
+    where: { status: "DONE", skillId: { not: "source-match" }, digest: { not: null } },
+    orderBy: { finishedAt: "desc" }, distinct: ["chainId", "address"], take,
+    select: { id: true, result: true, digest: true, _count: { select: { proofs: true } } },
+  });
+  return rows.flatMap(({ id, result, digest, _count }) => {
+    const slip = result && digest ? slipData(result as unknown as AnalysisResult, digest, _count.proofs > 0, 3) : null;
+    return slip?.rules.length ? [{ id, slip }] : [];
+  });
 }
 
 export async function getFeed(take = 14): Promise<FeedItem[]> {
