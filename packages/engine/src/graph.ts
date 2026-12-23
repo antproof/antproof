@@ -138,7 +138,8 @@ function direction(node: AstNode): Direction {
 
 function guardOf(fn: AstNode, facts: Facts): Guard {
   const names = [...((fn.modifiers as AstNode[] | undefined) ?? []).map((m) => ((m.modifierName as AstNode).name as string) ?? ""), ...facts.reached];
-  const role = names.find((n) => /role|authorized|minter|operator|restricted|^auth$|requiresAuth/i.test(n) && !/^(grant|revoke|renounce|_grant|_revoke|_set)/i.test(n));
+  // ERC-721 _checkAuthorized is a holder approval check, not a privileged gate.
+  const role = names.find((n) => /role|authorized|minter|operator|restricted|^auth$|requiresAuth/i.test(n) && !/^(grant|revoke|renounce|_grant|_revoke|_set)/i.test(n) && !/^_(check|is)Authorized$/.test(n));
   const owner = names.find((n) => /onlyOwner|_checkOwner|onlyAdmin|onlyGovernance|onlyGov/i.test(n));
   if (owner) return { kind: "owner", detail: owner };
   if (role) return { kind: "role", detail: role };

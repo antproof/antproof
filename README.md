@@ -64,9 +64,10 @@ flowchart LR
 | `control-surface` | 1.1.0 | Who can change, upgrade or empty a contract (Ownable, AccessControl, Safe, Timelock) |
 | `smart-account` | 1.1.0 | Trust anchors of an ERC-4337 account (v0.6, v0.7, v0.8) |
 | `source-match` | 1.0.0 | Whether the published source is the deployed code (Solidity 0.4.12+) |
+| `nft-collection` | 1.0.0 | Whether an ERC-721 or ERC-1155 collection can grow past its cap, swap its metadata or be taken over |
 
 <details>
-<summary><b>All 12 rules</b></summary>
+<summary><b>All 14 rules</b></summary>
 
 | Rule | Passes when |
 | --- | --- |
@@ -82,6 +83,8 @@ flowchart LR
 | `code.permanent` | Contract cannot self-destruct |
 | `account.entry-point` | Smart account trusts a canonical EntryPoint |
 | `pons.launch` | Launched by a Pons factory |
+| `nft.supply-capped` | Collection size has a hard cap |
+| `nft.metadata-frozen` | Metadata cannot be swapped |
 
 Every rule carries its own question and a written limitation, both shown next to the verdict.
 

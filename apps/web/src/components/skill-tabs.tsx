@@ -1,11 +1,11 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { Boxes, Coins, KeyRound, ScanLine, Wallet } from "lucide-react";
+import { Boxes, Coins, Images, KeyRound, ScanLine, Wallet } from "lucide-react";
 import { useState } from "react";
 import { ButtonLink, cx, Tri } from "./ui";
 
 export type SkillCard = { id: string; name: string; purpose: string; patterns: string[]; rules: string[] };
-const ICONS: Record<string, typeof Coins> = { "pons-token": Coins, "token-core": Boxes, "control-surface": KeyRound, "source-match": ScanLine, "smart-account": Wallet };
+const ICONS: Record<string, typeof Coins> = { "pons-token": Coins, "token-core": Boxes, "control-surface": KeyRound, "source-match": ScanLine, "smart-account": Wallet, "nft-collection": Images };
 
 // The chosen pack opens as an orange glass card; the rest wait as clear glass, and its rules fill the violet panel.
 export function SkillTabs({ skills }: { skills: SkillCard[] }) {

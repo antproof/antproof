@@ -43,11 +43,13 @@ export async function waitForCheck(id: string, seconds: number) {
 }
 
 export async function attestCheck(id: string, submitter: Address) {
-  const { deployment } = getServer();
+  const { db, deployment } = getServer();
   const check = await getCheck(id);
   if (check.status !== "DONE" || !check.result) throw new HttpError(409, "The check has not finished.");
   const skill = findSkill(check.result.skill.id);
   if (!skill || skill.hash !== check.result.skill.hash) throw new HttpError(409, "This check used an older skill version. Run it again to record it.");
+  // The recorder reverts for a skill the registry does not list yet, so stop before the wallet asks for gas.
+  if (!(await db.skillVersion.findUnique({ where: { key: skill.key }, select: { key: true } }))) throw new HttpError(409, `${skill.name} ${skill.version} is landing in the registry. Its checks can be recorded once the publish executes.`);
   const proof = toProofStruct(check.result, skill.key);
   const deadline = BigInt(Math.floor(Date.now() / 1000) + SIGNATURE_SECONDS);
   const account = privateKeyToAccount(env().ATTESTER_PRIVATE_KEY);

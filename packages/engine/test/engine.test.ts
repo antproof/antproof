@@ -29,14 +29,14 @@ function compile(body: string) {
   return compiled.get(source)!;
 }
 
-async function check(ruleId: string, body: string, owner: Actor["kind"] = "wallet"): Promise<Verdict> {
+async function check(ruleId: string, body: string, owner: Actor["kind"] = "wallet", extra: Partial<Inspection> = {}, view: unknown = null): Promise<Verdict> {
   const output = await compile(body);
   const graph = buildGraph(output, "T.sol", "T")!;
   const inspection: Inspection = {
     accountKind: "contract", runtimeHash: "0x", runtimeBytes: 1, effectiveRuntimeHash: "0x", proxy: { kind: "none" }, owner: actor(owner),
-    roles: { supported: false, complete: true, holders: [] }, token: { name: "T", symbol: "T", decimals: 18, totalSupply: "1" },
+    roles: { supported: false, complete: true, holders: [] }, token: { name: "T", symbol: "T", decimals: 18, totalSupply: "1" }, ...extra,
   };
-  const ctx = { chainId: 46630, target: OWNER, inspection, facts: { selectors: new Set(), hasDelegatecall: false, hasSelfdestruct: false, hasCallcode: false }, graph, sourceStatus: "EXACT_MATCH", view: null } as unknown as RuleContext;
+  const ctx = { chainId: 46630, target: OWNER, inspection, facts: { selectors: new Set(), hasDelegatecall: false, hasSelfdestruct: false, hasCallcode: false }, graph, sourceStatus: "EXACT_MATCH", view } as unknown as RuleContext;
   return (await runRule(RULES[ruleId]!, ctx)).verdict;
 }
 
@@ -46,6 +46,7 @@ describe("supply.fixed", () => {
     ["owner mint", "contract T is Base { function mint(address t, uint256 v) external onlyOwner { _mint(t, v); } }", "wallet", "FAIL"],
     ["owner mint after renounce", "contract T is Base { function mint(address t, uint256 v) external onlyOwner { _mint(t, v); } }", "none", "PASS"],
     ["mint hidden behind another name", "contract T is Base { function sync(uint256 v) external onlyOwner { _mint(owner, v); } }", "wallet", "FAIL"],
+    ["burn through a shared supply hook", "contract T is Base { function _before(address f, address t, uint256 v) internal { if (f == address(0)) totalSupply += v; if (t == address(0)) totalSupply -= v; } function burn(uint256 v) external { _before(msg.sender, address(0), v); balanceOf[msg.sender] -= v; } }", "wallet", "PASS"],
     ["direct balance credit", "contract T is Base { function deposit() external payable { balanceOf[msg.sender] += msg.value; } }", "none", "FAIL"],
   ] as const)("%s", async (_name, body, owner, verdict) => expect(await check("supply.fixed", body, owner)).toBe(verdict));
 });
@@ -62,6 +63,30 @@ describe("transfer.open and fees.locked", () => {
     expect(await check("fees.locked", idle)).toBe("PASS");
   });
   it("treats renounced settings as locked", async () => expect(await check("fees.locked", gate, "none")).toBe("PASS"));
+});
+
+describe("nft-collection", () => {
+  const nft = { token: undefined, nft: { standard: "ERC-721" as const, totalSupply: "10" } };
+  const base = "mapping(uint256 => address) public ownerOf; uint256 public minted; string public baseURI; function tokenURI(uint256) external view returns (string memory) { return baseURI; } function _mint721(address t) internal { ownerOf[++minted] = t; }";
+  const run = (rule: string, body: string, owner: Actor["kind"] = "wallet", flag: boolean | null = null) =>
+    check(rule, `contract T is Base { ${base} ${body} }`, owner, nft, { blockNumber: 1n, client: { readContract: async () => { if (flag === null) throw new RpcRequestError({ body: {}, url: "http://rpc", error: { code: 3, message: "execution reverted" } }); return flag; } } });
+  it.each([
+    ["fixed cap", "uint256 public constant MAX_SUPPLY = 10; function mint() external { require(minted < MAX_SUPPLY); _mint721(msg.sender); }", "wallet", "PASS"],
+    ["no cap", "function mint() external { _mint721(msg.sender); }", "wallet", "FAIL"],
+    ["cap the owner can raise", "uint256 public maxSupply = 10; function setMax(uint256 v) external onlyOwner { maxSupply = v; } function mint() external { require(minted < maxSupply); _mint721(msg.sender); }", "wallet", "FAIL"],
+    ["raisable cap after renounce", "uint256 public maxSupply = 10; function setMax(uint256 v) external onlyOwner { maxSupply = v; } function mint() external { require(minted < maxSupply); _mint721(msg.sender); }", "none", "PASS"],
+    ["minting closed", "", "wallet", "PASS"],
+    ["fee and per-wallet limits are not a cap", "uint256 public constant MAX_BPS = 10000; uint256 public constant MAX_PER_WALLET = 2; mapping(address => uint256) public mintedBy; function mint() external { require(MAX_BPS > 0 && mintedBy[msg.sender]++ < MAX_PER_WALLET); _mint721(msg.sender); }", "wallet", "FAIL"],
+  ] as const)("supply: %s", async (_name, body, owner, verdict) => expect(await run("nft.supply-capped", body, owner)).toBe(verdict));
+  const setter = "function setBaseURI(string calldata v) external onlyOwner { baseURI = v; }";
+  const frozen = "bool public frozen; function freeze() external onlyOwner { frozen = true; } function setBaseURI(string calldata v) external onlyOwner { require(!frozen); baseURI = v; }";
+  it("fails when the owner can swap the base URI", async () => expect(await run("nft.metadata-frozen", setter)).toBe("FAIL"));
+  it("passes once ownership is renounced", async () => expect(await run("nft.metadata-frozen", setter, "none")).toBe("PASS"));
+  it("passes when the freeze flag reads true", async () => expect(await run("nft.metadata-frozen", frozen, "wallet", true)).toBe("PASS"));
+  it("fails while the freeze flag reads false", async () => expect(await run("nft.metadata-frozen", frozen, "wallet", false)).toBe("FAIL"));
+  it("stays unknown when the flag cannot be read", async () => expect(await run("nft.metadata-frozen", frozen, "wallet", null)).toBe("UNKNOWN"));
+  it("passes without any setter", async () => expect(await run("nft.metadata-frozen", "")).toBe("PASS"));
+  it("skips fungible tokens", async () => expect(await check("nft.metadata-frozen", "contract T is Base {}")).toBe("NOT_APPLICABLE"));
 });
 
 describe("assets.no-admin-exit", () => {

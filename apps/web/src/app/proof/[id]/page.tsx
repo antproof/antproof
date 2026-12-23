@@ -34,7 +34,7 @@ export default async function ProofPage(props: Props) {
   const { deployment } = getServer();
   const official = proof.label === "OFFICIAL";
   const result = (proof.analysis?.result ?? proof.report?.result ?? null) as unknown as AnalysisResult | null;
-  const name = proof.analysis?.symbol ?? proof.analysis?.name ?? result?.inspection?.token?.symbol ?? shortAddress(proof.target);
+  const name = proof.analysis?.symbol ?? proof.analysis?.name ?? result?.inspection?.token?.symbol ?? result?.inspection?.nft?.symbol ?? shortAddress(proof.target);
   const rows: [string, ReactNode][] = [
     ["Label", official ? "Official, signed by the ANTPROOF attester" : "Community, submitted by a third party"],
     ["Proof id", <Hash key="1" value={proof.id} />],

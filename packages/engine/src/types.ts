@@ -37,6 +37,7 @@ export type Inspection = {
   owner?: Actor;
   roles: { supported: boolean; complete: boolean; holders: RoleHolder[] };
   token?: { name: string; symbol: string; decimals: number; totalSupply: string };
+  nft?: { standard: "ERC-721" | "ERC-1155"; name?: string; symbol?: string; totalSupply?: string };
 };
 
 export type SourceFile = { path: string; content: string };

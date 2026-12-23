@@ -36,7 +36,7 @@ export function CheckView({ initial, sourceNote }: { initial: CheckPayload; sour
 
   if (!check.result || !check.digest) return <Progress check={check} retry={() => recheck.mutate()} retrying={recheck.isPending} />;
   const { result } = check;
-  const name = result.inspection.token?.symbol ?? (result.source.implementation ?? result.source.target).contractName ?? shortAddress(check.address);
+  const name = result.inspection.token?.symbol ?? result.inspection.nft?.symbol ?? (result.source.implementation ?? result.source.target).contractName ?? shortAddress(check.address);
   const proof = check.proofs.find((p) => p.label === "OFFICIAL");
   const share = [[check.passCount, "pass"], [check.failCount, "fail"], [check.unknownCount, "unknown"]].filter(([n]) => n).map(([n, v]) => `${n} ${v}`).join(", ");
 
@@ -49,7 +49,7 @@ export function CheckView({ initial, sourceNote }: { initial: CheckPayload; sour
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3"><SourceTag status={result.source.status} /><span className="text-sm text-ink-3">{chainName(check.chainId)}</span></div>
           <h1 className="mt-4 text-[clamp(44px,5vw,104px)] [overflow-wrap:anywhere]">{name}</h1>
-          <p className="mt-2 text-ink-2">{result.inspection.token?.name} <Hash value={check.address} chainId={check.chainId} /></p>
+          <p className="mt-2 text-ink-2">{result.inspection.token?.name ?? result.inspection.nft?.name} <Hash value={check.address} chainId={check.chainId} /></p>
           <p className="mt-5 max-w-[56ch] text-[17px] text-ink-2 [overflow-wrap:anywhere]">{lead}</p>
           <div className="mt-6 max-w-[520px]"><VerdictBar {...check} /></div>
           <div className="mt-7 flex flex-wrap items-center gap-2">

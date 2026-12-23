@@ -33,6 +33,7 @@ const abi = parseAbi([
   "function totalSupply() view returns (uint256)",
   "function balanceOf(address) view returns (uint256)",
   "event RoleGranted(bytes32 indexed role, address indexed account, address indexed sender)",
+  "function supportsInterface(bytes4) view returns (bool)",
 ]);
 
 const LOG_WINDOW = 9_999_999n;
@@ -168,6 +169,7 @@ export async function inspectContract(view: ChainView, address: Address): Promis
     view.read<bigint>(address, "balanceOf", [address]),
   ]);
   const isToken = symbol !== null && decimals !== null && totalSupply !== null && balance !== null;
+  const nft = isToken ? null : await readCollection(view, address, facts);
   return {
     inspection: {
       accountKind: proxy.kind === "none" ? "contract" : "proxy",
@@ -178,11 +180,19 @@ export async function inspectContract(view: ChainView, address: Address): Promis
       ...(owner !== null ? { owner: await classifyActor(view, owner) } : {}),
       roles,
       ...(isToken ? { token: { name: name ?? symbol, symbol, decimals, totalSupply: totalSupply.toString() } } : {}),
+      ...(nft ? { nft: { standard: nft, ...(name ? { name } : {}), ...(symbol ? { symbol } : {}), ...(totalSupply !== null ? { totalSupply: totalSupply.toString() } : {}) } } : {}),
     },
     facts,
     code,
     effectiveCode,
   };
+}
+
+// ERC-165 ids for ERC-721 and ERC-1155; asked only when the code exposes supportsInterface.
+async function readCollection(view: ChainView, address: Address, facts: BytecodeFacts): Promise<"ERC-721" | "ERC-1155" | null> {
+  if (!facts.selectors.has("0x01ffc9a7")) return null;
+  if (await view.read<boolean>(address, "supportsInterface", ["0x80ac58cd"])) return "ERC-721";
+  return (await view.read<boolean>(address, "supportsInterface", ["0xd9b67a26"])) ? "ERC-1155" : null;
 }
 
 export const upgradeable = (kind: ProxyKind): boolean => kind === "transparent" || kind === "uups" || kind === "beacon";

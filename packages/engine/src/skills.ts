@@ -42,6 +42,7 @@ export const SKILLS: Skill[] = [
   defineSkill("control-surface", "1.1.0", "Control surface", "Maps who can change, upgrade or empty a contract.", ["Ownable", "AccessControl", "EIP-1967 proxy", "Safe", "TimelockController"], ["code.source-match", "control.owner", "control.roles", "upgrade.locked", "upgrade.delay", "assets.no-admin-exit", "code.permanent"]),
   defineSkill("source-match", "1.0.0", "Source match", "Recompiles published source and compares it with the deployed code.", ["Solidity 0.4.12 and later"], ["code.source-match"]),
   defineSkill("smart-account", "1.1.0", "Smart account", "Checks the trust anchors of an ERC-4337 account.", ["ERC-4337 v0.6, v0.7 and v0.8 accounts", "Safe"], ["code.source-match", "account.entry-point", "control.owner", "upgrade.locked", "upgrade.delay"]),
+  defineSkill("nft-collection", "1.0.0", "NFT collection", "Checks whether a collection can grow, swap its art or be taken over after you mint.", ["ERC-721", "ERC-721A", "ERC-1155"], ["code.source-match", "nft.supply-capped", "nft.metadata-frozen", "control.owner", "control.roles", "upgrade.locked", "upgrade.delay", "assets.no-admin-exit", "code.permanent"]),
 ];
 
 export const findSkill = (id: string): Skill | undefined => SKILLS.find((skill) => skill.id === id);

@@ -9,6 +9,8 @@ export function ClientSetup({ url }: { url: string }) {
   const clients = [
     ["Claude Code", `claude mcp add --transport http antproof ${url}`],
     ["Codex CLI", `codex mcp add antproof --url ${url}`],
+    ["Cursor", `// ~/.cursor/mcp.json\n${JSON.stringify({ mcpServers: { antproof: { url } } }, null, 2)}`],
+    ["VS Code", `// .vscode/mcp.json\n${JSON.stringify({ servers: { antproof: { type: "http", url } } }, null, 2)}`],
     ["JSON config", JSON.stringify({ mcpServers: { antproof: { type: "http", url } } }, null, 2)],
     ["cURL", `curl -s ${url} \\\n  -H 'content-type: application/json' \\\n  -H 'accept: application/json, text/event-stream' \\\n  -d '${body}'`],
   ] as const;

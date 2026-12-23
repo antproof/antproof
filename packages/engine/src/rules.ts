@@ -56,7 +56,7 @@ const needsSource = (ctx: RuleContext) => outcome("UNKNOWN", ctx.sourceStatus ==
 const SUPPLY_NAME = /totalSupply|_supply$/i;
 // Crediting a balance without debiting another one creates tokens, even when totalSupply() is derived.
 const creditsOnly = (p: EntryPoint) => p.writes.some((w) => /balance|_owned/i.test(w.name) && w.type.startsWith("mapping(address") && w.increases && !w.decreases);
-const mints = (p: EntryPoint) => creditsOnly(p) || p.reaches.some((n) => /^_*(mint|issue|safeMint|mintShares)/i.test(n)) || p.writes.some((w) => SUPPLY_NAME.test(w.name) && w.increases && !p.reaches.some((n) => n === "_update" || n === "_transfer"));
+const mints = (p: EntryPoint) => creditsOnly(p) || p.reaches.some((n) => /^_*(mint|issue|safeMint|mintShares)/i.test(n)) || p.writes.some((w) => SUPPLY_NAME.test(w.name) && w.increases && !w.decreases && !p.reaches.some((n) => n === "_update" || n === "_transfer"));
 const isUserFlow = (p: EntryPoint) => /^(transfer|transferFrom|approve|permit|increaseAllowance|decreaseAllowance|transferAndCall|transferFromAndCall|approveAndCall)$/.test(p.name);
 const isSetup = (p: EntryPoint) => /^(initialize|init|reinitialize|initializeV\d+|setUp)$/i.test(p.name);
 
@@ -340,7 +340,78 @@ const accountEntryPoint: Rule = {
   },
 };
 
-export const RULES = Object.fromEntries([sourceMatch, fixedSupply, ownerControl, roleControl, upgradeLocked, upgradeDelay, openTransfers, boundedFees, assetControl, permanentCode, ponsLaunch, accountEntryPoint].map((rule) => [rule.id, rule])) as Record<string, Rule>;
+const notCollection = () => outcome("NOT_APPLICABLE", "The target does not report ERC-721 or ERC-1155 through ERC-165.");
+const sizeEvidence = (ctx: RuleContext): Evidence[] => (ctx.inspection.nft?.totalSupply ? [{ kind: "call", label: "totalSupply()", value: ctx.inspection.nft.totalSupply }] : []);
+// A supply cap names both a limit and what it limits; fee, price and per-wallet limits do not bound the collection.
+const isCapName = (name: string) => /max|cap|limit/i.test(name) && /supply|mint|token|claim|count|item|edition|size|cap/i.test(name) && !/bps|fee|royalt|price|wallet|per|batch|tx|gas/i.test(name);
+const isCount = (type: string) => /^(uint\d*|mapping\(uint\d* => uint\d*\))$/.test(type);
+// Variables any live function besides setup can overwrite. Constants and immutables never appear here.
+const writable = (ctx: RuleContext, graph: ContractGraph) => new Set(graph.entryPoints.filter((p) => !isSetup(p) && isLive(ctx, p)).flatMap((p) => p.writes.map((w) => w.name)));
+
+const collectionCap: Rule = {
+  id: "nft.supply-capped",
+  title: "Collection size has a hard cap",
+  question: "Can the collection grow past its stated size?",
+  limitation: "Looks for a max, cap or limit that every live mint path reads and no live function can rewrite. A cap enforced by another contract is outside its reach.",
+  check(ctx) {
+    if (!ctx.inspection.nft) return notCollection();
+    if (!ctx.graph) return needsSource(ctx);
+    const paths = ctx.graph.entryPoints.filter((p) => mints(p) && !isSetup(p) && isLive(ctx, p));
+    if (!paths.length) return outcome("PASS", "No callable function mints new items.", [...sizeEvidence(ctx), { kind: "source", label: "Functions traced", value: String(ctx.graph.entryPoints.length) }]);
+    const open = writable(ctx, ctx.graph);
+    const capOf = (p: EntryPoint) => p.reads.filter((r) => isCapName(r.name) && isCount(r.type) && !open.has(r.name)).map((r) => r.name);
+    const uncapped = paths.filter((p) => !capOf(p).length);
+    if (uncapped.length) return outcome("FAIL", `${uncapped.length === 1 ? "One mint function runs" : `${uncapped.length} mint functions run`} without a cap that stays fixed.`, [...sizeEvidence(ctx), ...callEvidence(uncapped, (p) => `${guardText(p)}, no fixed cap on its path`)]);
+    return outcome("PASS", "Every mint path stops at a cap that no function can raise.", [...sizeEvidence(ctx), ...callEvidence(paths, (p) => `${guardText(p)}, capped by ${capOf(p).join(", ")}`)]);
+  },
+};
+
+const NOT_METADATA = /owner|balance|approv|operator|supply|index|nonce|counter|royalt/i;
+const FREEZE_NAME = /frozen|freeze|locked|permanent|sealed/i;
+
+const frozenMetadata: Rule = {
+  id: "nft.metadata-frozen",
+  title: "Metadata cannot be swapped",
+  question: "Can someone change what the tokens point to after you buy?",
+  limitation: "Traces state read by tokenURI() or uri() and the gated functions that write it. A public freeze flag is read onchain; a private one is not.",
+  async check(ctx) {
+    if (!ctx.inspection.nft) return notCollection();
+    if (!ctx.graph) return needsSource(ctx);
+    const uriPaths = ctx.graph.entryPoints.filter((p) => p.name === "tokenURI" || p.name === "uri");
+    if (!uriPaths.length) return outcome("UNKNOWN", "The matched source has no tokenURI() or uri() function.");
+    const reads = new Map(uriPaths.flatMap((p) => p.reads).map((r) => [r.name, r.type]));
+    const setters = ctx.graph.entryPoints
+      .filter((p) => !isSetup(p) && !mints(p) && p.guard.kind !== "none" && isLive(ctx, p))
+      .map((point) => ({ point, vars: point.writes.filter((w) => reads.has(w.name) && !NOT_METADATA.test(w.name)).map((w) => w.name) }))
+      .filter((s) => s.vars.length);
+    const live: typeof setters = [];
+    let unread = false;
+    for (const setter of setters) {
+      const flags = setter.point.reads.filter((r) => r.type === "bool" && FREEZE_NAME.test(r.name));
+      const states = await Promise.all(flags.map((f) => readFlag(ctx, f.name)));
+      if (states.includes(true)) continue;
+      if (states.includes(null)) unread = true;
+      live.push(setter);
+    }
+    const evidence = live.slice(0, MAX_LISTED).map((s): Evidence => ({ kind: "source", label: s.point.signature, value: `writes ${s.vars.join(", ")}, ${guardText(s.point)}` }));
+    if (live.length && unread) return outcome("UNKNOWN", "Metadata setters sit behind a freeze flag whose state cannot be read.", evidence);
+    if (live.length) return outcome("FAIL", "A privileged function can change what the tokens point to.", evidence);
+    const outside = [...reads].filter(([, type]) => /^(contract|address)\b/.test(type)).map(([name, type]) => `${name} (${type})`);
+    if (outside.length) return outcome("UNKNOWN", "tokenURI() asks another contract, which can change its own answer.", outside.slice(0, MAX_LISTED).map((value) => ({ kind: "source", label: "Read by tokenURI", value })));
+    return outcome("PASS", setters.length ? "Every metadata setter is frozen or has no holder." : "No live function changes what tokenURI() returns.", [{ kind: "source", label: "Functions traced", value: String(ctx.graph.entryPoints.length) }]);
+  },
+};
+
+async function readFlag(ctx: RuleContext, name: string): Promise<boolean | null> {
+  try {
+    return await ctx.view.client.readContract({ address: ctx.target, abi: parseAbi([`function ${name}() view returns (bool)`]), functionName: name, blockNumber: ctx.view.blockNumber });
+  } catch (error) {
+    if (isTransportFailure(error)) throw error;
+    return null;
+  }
+}
+
+export const RULES = Object.fromEntries([sourceMatch, fixedSupply, ownerControl, roleControl, upgradeLocked, upgradeDelay, openTransfers, boundedFees, assetControl, permanentCode, ponsLaunch, accountEntryPoint, collectionCap, frozenMetadata].map((rule) => [rule.id, rule])) as Record<string, Rule>;
 
 export async function runRule(rule: Rule, ctx: RuleContext): Promise<RuleResult> {
   const base = { id: rule.id, title: rule.title, limitation: rule.limitation };
