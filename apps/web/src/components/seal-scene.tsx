@@ -95,7 +95,8 @@ export default function SealScene({ onReady, anchor }: { onReady: () => void; an
     shadow.receiveShadow = true;
     scene.add(shadow);
 
-    const glaze = new THREE.MeshPhysicalMaterial({ color: "#f7f6f3", roughness: 0.34, clearcoat: 0.85, clearcoatRoughness: 0.16, sheen: 0.2 });
+    // Darker than the logo #d66f47 on purpose: the key light, room reflections and ACES tone mapping lift it to the logo orange on screen.
+    const glaze = new THREE.MeshPhysicalMaterial({ color: "#9d401a", roughness: 0.34, clearcoat: 0.85, clearcoatRoughness: 0.16, sheen: 0.2 });
     const ink = new THREE.MeshPhysicalMaterial({ color: "#15110e", roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.1 });
     const seal = new THREE.Group();
     shapesOf(LINK_PATH).forEach((shape, i) => {

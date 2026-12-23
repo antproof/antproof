@@ -39,7 +39,7 @@ export function HeroStage({ top, bottom, slips, notes }: { top: ReactNode; botto
 
       <div className="relative z-10 col-start-1 row-start-3 mt-10 flex h-[560px] flex-col pb-5 lg:row-start-2 lg:mt-0 lg:h-auto lg:justify-center lg:pt-2 lg:pb-8">
         <button ref={anchor} type="button" onClick={() => stamp()} aria-label="Press the seal" className="relative grid min-h-0 flex-1 items-end justify-items-center rounded-[32px] lg:max-h-[380px]">
-          <svg viewBox={LOGO_BOX} className={cx("h-[70%] max-h-[300px] max-w-[60%] transition-opacity duration-500", ready && "opacity-0")} aria-hidden><path fill="#f7f6f3" fillRule="evenodd" d={LINK_PATH} /><path fill="#070607" d={ANT_PATH} /></svg>
+          <svg viewBox={LOGO_BOX} className={cx("h-[70%] max-h-[300px] max-w-[60%] transition-opacity duration-500", ready && "opacity-0")} aria-hidden><path fill="#d66f47" fillRule="evenodd" d={LINK_PATH} /><path fill="#070607" d={ANT_PATH} /></svg>
         </button>
         <StampBelt slips={slips} />
       </div>
