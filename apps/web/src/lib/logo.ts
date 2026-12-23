@@ -5,3 +5,9 @@ export const ANT_BOX = "545 560 164 172";
 
 // The X (Twitter) mark, for links to the project's account.
 export const X_PATH = "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z";
+
+// Where the 3D seal sits inside its anchor box, in page pixels: at most 340px tall, resting on the box's bottom edge. The splash lands its logo here.
+export function sealFit(box: DOMRect) {
+  const tall = Math.min(box.height, 340);
+  return { x: box.left + box.width / 2, y: box.bottom - tall / 2, width: Math.min(box.width / 1.12, (tall * 975) / (640 * 1.18)) };
+}

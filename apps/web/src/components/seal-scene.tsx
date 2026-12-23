@@ -3,7 +3,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
-import { ANT_PATH, LINK_PATH } from "@/lib/logo";
+import { ANT_PATH, LINK_PATH, sealFit } from "@/lib/logo";
 import { STAMP_EVENT } from "@/lib/stamp";
 
 const FIELD = /* glsl */ `
@@ -123,10 +123,10 @@ export default function SealScene({ onReady, anchor }: { onReady: () => void; an
       const stage = element.getBoundingClientRect();
       const box = anchor.current?.getBoundingClientRect() ?? new DOMRect(stage.left + w * 0.2, stage.top + h * 0.2, w * 0.6, h * 0.4);
       // The seal tops out at 340px tall and sits right above the slot; any room left over stays open under the headline.
-      const tall = Math.min(box.height, 340);
-      const cx = box.left - stage.left + box.width / 2;
-      const cy = box.bottom - stage.top - tall / 2;
-      const scale = Math.min(box.width / (975 * 0.0034 * 1.12), tall / (640 * 0.0034 * 1.18)) * unit;
+      const fit = sealFit(box);
+      const cx = fit.x - stage.left;
+      const cy = fit.y - stage.top;
+      const scale = (fit.width / (975 * 0.0034)) * unit;
       seal.scale.setScalar(scale);
       seal.position.x = (cx - w / 2) * unit;
       rest.y = (h / 2 - cy) * unit;

@@ -12,6 +12,8 @@ for (const theme of ["light", "dark"]) {
       await page.addInitScript((t) => localStorage.setItem("antproof-theme", t), theme);
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      // The landing splash covers the page while it plays; the checks below are about the page itself.
+      await expect(page.locator(".splash")).toHaveCount(0);
       await page.waitForTimeout(900);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).exclude("nextjs-portal").analyze();

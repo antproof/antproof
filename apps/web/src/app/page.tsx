@@ -13,6 +13,7 @@ import { McpConsole } from "@/components/mcp-console";
 import { Rail } from "@/components/rail";
 import { RuleChart } from "@/components/rule-chart";
 import { SkillTabs } from "@/components/skill-tabs";
+import { Splash } from "@/components/splash";
 import { DigestBars } from "@/components/slip";
 import { ButtonLink, cx, Display, Placeholder, SectionHead, Tri, VerdictTag, Wrap } from "@/components/ui";
 import { count, SOURCE_LABEL } from "@/lib/format";
@@ -38,6 +39,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
 
   return (
     <>
+      <Splash />
       {/* Hero: a stamping machine. The seal presses the latest real checks as the belt carries them past. */}
       <div className="hero-band">
         <Wrap className="pt-6">

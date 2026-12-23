@@ -190,7 +190,7 @@
 
 /* Closing wordmark: halftone letters that run off the page edge. They rise in once seen; a touched letter dips under the press and turns violet. */
 .wordmark { position: relative; container-type: inline-size; overflow: clip; }
-.wordmark-word {
+.wordmark-word, .splash-word {
   display: flex; justify-content: space-between; height: 0.64em; margin-top: 0.05em; overflow: hidden; user-select: none;
   font-family: var(--font-display); font-variation-settings: "wdth" 78; font-weight: 800; font-size: 21.6cqi; line-height: 0.86; letter-spacing: -0.02em;
 }
@@ -209,9 +209,59 @@
   opacity: 0; transform: rotate(-18deg) scale(1.9); transition: opacity 120ms linear, transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .wordmark[data-done] .wordmark-stamp { opacity: 1; transform: rotate(-9deg); }
+
+/* Splash: the stamping machine warms up on every visit to the landing page, then closes onto the hero stage. The boot
+   animations fill backwards only, so their end state is the base style and the exit transitions start from rest. */
+.splash {
+  --gate: cubic-bezier(0.76, 0, 0.24, 1); --logo: min(62vw, 400px, 46svh); --calm: calc(var(--logo) * 0.55);
+  touch-action: none; animation: splash-gone 1ms 9s forwards;
+  transition: opacity 420ms var(--ease-out), --cx 900ms var(--gate) 80ms, --cy 900ms var(--gate) 80ms, --calm 900ms var(--gate) 80ms;
+}
+.splash:not([data-phase="boot"]) { pointer-events: none; }
+.splash[data-phase="land"] { opacity: 0; }
+.splash-panel { clip-path: inset(0 round 0); transition: clip-path 900ms var(--gate) 80ms; }
+.splash:not([data-phase="boot"]) .splash-panel { clip-path: var(--clip); }
+.splash-dots {
+  --spread: 90vmax;
+  background-image: radial-gradient(circle, #d66f47 4.2px, transparent 5px); background-size: 16px 16px; background-position: var(--grid, 0 0);
+  mask: radial-gradient(circle at var(--cx) var(--cy), transparent var(--calm), #000 calc(var(--calm) + 18vmin)), radial-gradient(circle at 50% 44%, #000 var(--spread), transparent calc(var(--spread) + 12vmin));
+  mask-composite: intersect; animation: splash-spread 1300ms cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+.splash-logo { position: absolute; left: 50%; top: 44%; width: var(--logo); translate: -50% -50%; transition: transform 900ms var(--gate) 80ms; }
+.splash:not([data-phase="boot"]) .splash-logo { transform: translate(var(--tx), var(--ty)) scale(var(--ts)); }
+.splash-logo > svg { animation: splash-press 380ms var(--ease-out) 1000ms backwards; }
+.splash-link { stroke: #f5f28e; stroke-width: 7; stroke-dasharray: 1; stroke-opacity: 0; animation: splash-draw 940ms cubic-bezier(0.65, 0, 0.35, 1) 60ms backwards; }
+.splash-ant { transform-box: fill-box; transform-origin: center; animation: splash-slam 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 760ms backwards; }
+.splash-ring { position: absolute; left: 50%; top: 50%; width: 110%; aspect-ratio: 1; translate: -50% -50%; border: 3px solid #f5f28e; border-radius: 50%; opacity: 0; animation: splash-ring 700ms var(--ease-out) 1000ms; }
+.splash-fade { animation: splash-in 520ms var(--ease-out) 240ms backwards; transition: opacity 260ms var(--ease-out), translate 260ms var(--ease-out); }
+.splash:not([data-phase="boot"]) .splash-fade { opacity: 0; translate: 0 10px; }
+.splash-step { display: flex; align-items: center; gap: 8px; }
+.splash-step::before { content: ""; width: 8px; height: 8px; background: #f5f28e; animation: splash-mark 360ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(400ms + var(--i) * 340ms) backwards; }
+.splash-bars { animation: splash-fill 1350ms cubic-bezier(0.65, 0, 0.35, 1) 150ms backwards; }
+.splash-word > span { display: block; animation: splash-rise 820ms var(--ease-out) calc(180ms + var(--i) * 55ms) backwards; transition: translate 520ms cubic-bezier(0.7, 0, 0.84, 0) calc(var(--i) * 26ms); }
+.splash:not([data-phase="boot"]) .splash-word > span { translate: 0 105%; }
+/* The hero copy rises in as the panel settles onto the stage. Only the copy moves: the cut-outs and their corners hold the stage's shape. */
+[data-hero][data-arrive] [data-cut] > :not(.corner) { animation: splash-arrive 900ms var(--ease-out) 640ms backwards; }
+[data-hero][data-arrive] [data-cut] > :nth-child(2):not(.corner) { animation-delay: 720ms; }
+[data-hero][data-arrive] [data-cut] ~ [data-cut] > :not(.corner) { animation-delay: 800ms; }
 }
 /* Registered so the dot colour of a wordmark letter fades instead of snapping. */
 @property --dot { syntax: "<color>"; inherits: true; initial-value: #b8532c; }
+@property --spread { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --cx { syntax: "<length-percentage>"; inherits: true; initial-value: 50%; }
+@property --cy { syntax: "<length-percentage>"; inherits: true; initial-value: 44%; }
+@property --calm { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@keyframes splash-gone { to { visibility: hidden; } }
+@keyframes splash-spread { from { --spread: 0px; } }
+@keyframes splash-draw { from { stroke-dashoffset: 1; stroke-opacity: 1; fill-opacity: 0; } 62% { stroke-dashoffset: 0; stroke-opacity: 1; fill-opacity: 0; } 86% { stroke-opacity: 1; fill-opacity: 1; } }
+@keyframes splash-slam { from { opacity: 0; transform: translateY(-70%) scale(2.6) rotate(-28deg); } }
+@keyframes splash-press { 35% { transform: translateY(1.5%) scale(0.965); } }
+@keyframes splash-ring { from { opacity: 0.9; transform: scale(0.3); } to { opacity: 0; transform: scale(1.5); } }
+@keyframes splash-in { from { opacity: 0; translate: 0 10px; } }
+@keyframes splash-mark { from { transform: scale(0); } }
+@keyframes splash-fill { from { clip-path: inset(0 100% 0 0); } }
+@keyframes splash-rise { from { translate: 0 105%; } }
+@keyframes splash-arrive { from { opacity: 0; translate: 0 32px; } }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 .slip-hit { animation: slip-hit 360ms var(--ease-out); }
@@ -228,6 +278,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rise, .slip-hit, .slip-drop { animation: none; }
+  .splash *, .splash *::before { animation-duration: 1ms !important; animation-delay: 0ms !important; }
   *, ::before, ::after { transition-duration: 1ms !important; }
 }
 .cm-editor { font-size: 13px; background: transparent !important; }

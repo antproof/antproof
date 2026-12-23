@@ -22,8 +22,8 @@ export function HeroStage({ top, bottom, slips, notes }: { top: ReactNode; botto
   }, []);
 
   return (
-    <div className="grid grid-cols-1 lg:h-[max(640px,calc(100svh-132px))] lg:grid-rows-[auto_minmax(0,1fr)_auto]">
-      <div className="relative col-start-1 row-start-3 mt-10 overflow-hidden rounded-[32px] bg-violet lg:row-[1/4] lg:mt-0 lg:rounded-[40px]">
+    <div data-hero className="grid grid-cols-1 lg:h-[max(640px,calc(100svh-132px))] lg:grid-rows-[auto_minmax(0,1fr)_auto]">
+      <div data-stage data-ready={ready || undefined} className="relative col-start-1 row-start-3 mt-10 overflow-hidden rounded-[32px] bg-violet lg:row-[1/4] lg:mt-0 lg:rounded-[40px]">
         <div className={cx("absolute inset-0 transition-opacity duration-500", ready && "opacity-0")} style={DOTS} aria-hidden />
         {load && <SealScene anchor={anchor} onReady={onReady} />}
         {notes.map((note, i) => (
@@ -31,20 +31,20 @@ export function HeroStage({ top, bottom, slips, notes }: { top: ReactNode; botto
         ))}
       </div>
 
-      <div className="relative z-10 col-start-1 row-start-1 text-center lg:w-[min(1180px,76%)] lg:justify-self-center lg:rounded-b-[40px] lg:bg-bg lg:px-12 lg:pb-6">
+      <div data-cut className="relative z-10 col-start-1 row-start-1 text-center lg:w-[min(1180px,76%)] lg:justify-self-center lg:rounded-b-[40px] lg:bg-bg lg:px-12 lg:pb-6">
         {top}
         <span className="corner corner-tr top-0 right-full hidden lg:block" aria-hidden />
         <span className="corner corner-tl top-0 left-full hidden lg:block" aria-hidden />
       </div>
 
       <div className="relative z-10 col-start-1 row-start-3 mt-10 flex h-[560px] flex-col pb-5 lg:row-start-2 lg:mt-0 lg:h-auto lg:justify-center lg:pt-2 lg:pb-8">
-        <button ref={anchor} type="button" onClick={() => stamp()} aria-label="Press the seal" className="relative grid min-h-0 flex-1 items-end justify-items-center rounded-[32px] lg:max-h-[380px]">
-          <svg viewBox={LOGO_BOX} className={cx("h-[70%] max-h-[300px] max-w-[60%] transition-opacity duration-500", ready && "opacity-0")} aria-hidden><path fill="#d66f47" fillRule="evenodd" d={LINK_PATH} /><path fill="#070607" d={ANT_PATH} /></svg>
+        <button ref={anchor} data-seal type="button" onClick={() => stamp()} aria-label="Press the seal" className="relative grid min-h-0 flex-1 items-end justify-items-center rounded-[32px] lg:max-h-[380px]">
+          <svg data-logo viewBox={LOGO_BOX} className={cx("h-[70%] max-h-[300px] max-w-[60%] transition-opacity duration-500", ready && "opacity-0")} aria-hidden><path fill="#d66f47" fillRule="evenodd" d={LINK_PATH} /><path fill="#070607" d={ANT_PATH} /></svg>
         </button>
         <StampBelt slips={slips} />
       </div>
 
-      <div className="relative z-10 col-start-1 row-start-2 mt-2 lg:row-start-3 lg:mt-0 lg:w-[min(680px,64%)] lg:justify-self-center lg:rounded-t-[40px] lg:bg-bg lg:px-10 lg:pt-7">
+      <div data-cut className="relative z-10 col-start-1 row-start-2 mt-2 lg:row-start-3 lg:mt-0 lg:w-[min(680px,64%)] lg:justify-self-center lg:rounded-t-[40px] lg:bg-bg lg:px-10 lg:pt-7">
         {bottom}
         <span className="corner corner-br right-full bottom-0 hidden lg:block" aria-hidden />
         <span className="corner corner-bl left-full bottom-0 hidden lg:block" aria-hidden />
