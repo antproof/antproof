@@ -185,6 +185,10 @@ pnpm --filter @antproof/web e2e     # end-to-end, against the local stack
 
 `main` is the working branch. A push to `testnet` or `mainnet` builds one release archive in GitHub Actions; `scripts/deploy.sh` uploads it, runs migrations, switches the release and rolls back on its own if the health check fails.
 
+## Contributing
+
+Found a contract ANTPROOF reads wrong? That's the most useful report there is: open a [verdict report](https://github.com/antproof/antproof/issues/new?template=verdict.yml). Rule ideas, fixes and tests are welcome too; start with [CONTRIBUTING.md](CONTRIBUTING.md). Security bugs go through a [private advisory](SECURITY.md).
+
 ## License
 
 [Apache-2.0](LICENSE)

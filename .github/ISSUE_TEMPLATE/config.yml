@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/antproof/antproof/security/advisories/new
+    about: Report privately. Never in a public issue.
+  - name: Docs and API reference
+    url: https://antproof.tech/docs
+    about: REST API, SDK, MCP tools, webhooks and every rule explained.
+  - name: Updates on X
+    url: https://x.com/AntProofTech
+    about: Releases, new skills and launches.

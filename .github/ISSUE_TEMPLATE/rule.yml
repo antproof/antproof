@@ -1,0 +1,29 @@
+name: Rule proposal
+description: A question about contracts that ANTPROOF should answer.
+title: "rule: <question>"
+labels: [rule]
+body:
+  - type: input
+    id: question
+    attributes:
+      label: The question
+      description: One yes/no question a buyer would ask, e.g. "Can the owner blacklist a wallet?"
+    validations:
+      required: true
+  - type: textarea
+    id: detection
+    attributes:
+      label: How to answer it from code and chain state
+      description: Selectors, storage, roles or bytecode patterns that decide PASS and FAIL.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Example contracts
+      description: At least one that should pass and one that should fail, with chain ID and address.
+  - type: textarea
+    id: limitation
+    attributes:
+      label: Limitation
+      description: When the engine can't be sure and should answer UNKNOWN.

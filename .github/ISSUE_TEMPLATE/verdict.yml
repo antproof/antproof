@@ -1,0 +1,43 @@
+name: Verdict report
+description: A rule gave a verdict the contract's code doesn't support.
+title: "verdict: <rule id> on <address>"
+labels: [verdict]
+body:
+  - type: markdown
+    attributes:
+      value: Every verdict is pinned to a block, so a check link lets us rebuild exactly what the engine saw.
+  - type: input
+    id: check
+    attributes:
+      label: Check link or ID
+      placeholder: https://antproof.tech/check/...
+    validations:
+      required: true
+  - type: dropdown
+    id: chain
+    attributes:
+      label: Network
+      options: [Robinhood Chain (4663), Robinhood Chain Testnet (46630)]
+    validations:
+      required: true
+  - type: input
+    id: address
+    attributes:
+      label: Contract address
+      placeholder: 0x...
+    validations:
+      required: true
+  - type: dropdown
+    id: rule
+    attributes:
+      label: Rule
+      options: [code.source-match, supply.fixed, control.owner, control.roles, upgrade.locked, upgrade.delay, transfer.open, fees.locked, assets.no-admin-exit, code.permanent, account.entry-point, pons.launch]
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What the code actually allows
+      description: The function, storage slot, role or transaction that shows the right verdict.
+    validations:
+      required: true
