@@ -48,14 +48,15 @@ export function Header() {
       <div data-gathered={scrolled || open || undefined} className="bar pointer-events-auto relative mx-auto flex h-16 max-w-[1900px] items-center gap-2">
         <span aria-hidden className="bar-glass glass-bar absolute inset-y-0 -z-10 rounded-full" />
         <Link href="/" className="bar-start flex items-center gap-2.5"><Logo className="h-7" /><span className="font-display text-[17px] font-extrabold tracking-tight text-accent sm:text-[19px]">ANTPROOF</span></Link>
-        <nav aria-label="Main" className="bar-start hidden items-center gap-1 border-l border-dotted border-ink/40 pl-4 min-[1440px]:ml-2 min-[1440px]:flex">
-          {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className={cx("relative rounded-full px-2.5 py-1.5 transition-colors", lit(href) ? "text-ink" : "text-ink-2 hover:text-ink")}>{lit(href) && <motion.span layoutId="nav" className="glass-clear absolute inset-0 -z-10 rounded-full" />}{name}</Link>)}
+        {/* With the CA chip in the bar the nav sits tighter, so the row still fits the 1320px pill it gathers into. */}
+        <nav aria-label="Main" className={cx("bar-start hidden items-center border-l border-dotted border-ink/40 min-[1440px]:flex", token ? "pl-3" : "gap-1 pl-4 min-[1440px]:ml-2")}>
+          {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className={cx("relative rounded-full py-1.5 transition-colors", token ? "px-2" : "px-2.5", lit(href) ? "text-ink" : "text-ink-2 hover:text-ink")}>{lit(href) && <motion.span layoutId="nav" className="glass-clear absolute inset-0 -z-10 rounded-full" />}{name}</Link>)}
         </nav>
         <div className="bar-end ml-auto flex items-center gap-2">
           <TokenCA className="hidden lg:inline-flex" />
-          <a href="https://x.com/AntProofTech" target="_blank" rel="noreferrer" aria-label="ANTPROOF on X" className={cx("hidden size-10 place-items-center rounded-full transition-colors hover:bg-ink/[0.07] sm:grid", token && "min-[1440px]:max-[1535px]:hidden!")}><svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden><path fill="currentColor" d={X_PATH} /></svg></a>
-          {/* With the CA chip beside the full nav, X steps out of the bar up to 1535px; the footer keeps the link. */}
-          <span className={cx("hidden h-8 border-l border-dotted border-ink/40 sm:block", token && "min-[1440px]:max-[1535px]:hidden!")} aria-hidden />
+          <a href="https://x.com/AntProofTech" target="_blank" rel="noreferrer" aria-label="ANTPROOF on X" className={cx("hidden size-10 place-items-center rounded-full transition-colors hover:bg-ink/[0.07] sm:grid", token && "min-[1440px]:hidden!")}><svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden><path fill="currentColor" d={X_PATH} /></svg></a>
+          {/* With the CA chip beside the full nav, X steps out of the bar; the footer keeps the link. */}
+          <span className={cx("hidden h-8 border-l border-dotted border-ink/40 sm:block", token && "min-[1440px]:hidden!")} aria-hidden />
           <NetworkSwitch className="hidden sm:flex" />
           <Button className="glass-icon max-sm:h-10" onClick={toggle} aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}>{theme === "dark" ? <Sun size={18} strokeWidth={1.75} /> : <Moon size={18} strokeWidth={1.75} />}</Button>
           <WalletButton className="sm:h-12 sm:px-6 sm:text-base" />
