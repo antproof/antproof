@@ -132,7 +132,7 @@ export default function SealScene({ onReady, anchor }: { onReady: () => void; an
       rest.y = (h / 2 - cy) * unit;
       rest.dip = 640 * 0.0034 * scale * 0.16;
       seal.position.y = rest.y;
-      // The shader works in units of half the stage height, with y up, centred on the stage.
+      // The shader works in units of half the stage height, with y up, centered on the stage.
       const slot = box.bottom - stage.top;
       uniforms.uOrigin.value.set(((cx - w / 2) / h) * 2, ((h / 2 - slot) / h) * 2);
       const sealWidth = (975 * 0.0034 * scale) / unit;

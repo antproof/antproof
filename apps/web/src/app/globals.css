@@ -155,7 +155,7 @@
 /* Orange glass: the primary button and every chosen tab. */
 .glass-accent, .pill-tab:is([aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], [aria-current="page"]) { --tint: color-mix(in srgb, var(--accent) 92%, transparent); --gloss: 0.14; color: #fff; }
 
-/* The hero cut-outs are page coloured, so on wide screens the page texture steps aside around the hero and fades back in below it. */
+/* The hero cut-outs are page colored, so on wide screens the page texture steps aside around the hero and fades back in below it. */
 @media (min-width: 64rem) {
   .hero-band { position: relative; isolation: isolate; }
   .hero-band::before { content: ""; position: absolute; inset: 0 0 -120px; z-index: -1; pointer-events: none; background: var(--bg); mask-image: linear-gradient(transparent, #000 40px, #000 calc(100% - 120px), transparent); }
@@ -246,7 +246,7 @@
 [data-hero][data-arrive] [data-cut] > :nth-child(2):not(.corner) { animation-delay: 720ms; }
 [data-hero][data-arrive] [data-cut] ~ [data-cut] > :not(.corner) { animation-delay: 800ms; }
 }
-/* Registered so the dot colour of a wordmark letter fades instead of snapping. */
+/* Registered so the dot color of a wordmark letter fades instead of snapping. */
 @property --dot { syntax: "<color>"; inherits: true; initial-value: #b8532c; }
 @property --spread { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --cx { syntax: "<length-percentage>"; inherits: true; initial-value: 50%; }

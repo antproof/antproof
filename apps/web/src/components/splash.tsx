@@ -48,7 +48,7 @@ export function Splash() {
       const r = getComputedStyle(stage).borderTopLeftRadius;
       const low = s.bottom > el.clientHeight ? "0px" : r;
       const logo = el.querySelector(".splash-logo")!.getBoundingClientRect();
-      // Land on the 3D seal when it is drawn, otherwise on the flat logo it replaces (centred in its box).
+      // Land on the 3D seal when it is drawn, otherwise on the flat logo it replaces (centered in its box).
       const flat = hero.querySelector("[data-logo]")!.getBoundingClientRect();
       const to = stage.hasAttribute("data-ready")
         ? sealFit(hero.querySelector("[data-seal]")!.getBoundingClientRect())
