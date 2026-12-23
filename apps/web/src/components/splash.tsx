@@ -10,7 +10,7 @@ import { DigestBars } from "./slip";
 const DIGEST = keccak256(stringToHex("ANTPROOF"));
 const STEPS = ["Rebuild the code", "Trace the power", "Stamp the result"];
 const LETTERS = [..."ANTPROOF"];
-const HOLD = 1200; // how long the finished boot waits for the 3D seal before closing anyway
+const HOLD = 1200; // how long a boot that just finished waits for the 3D seal before closing anyway
 const FLIGHT = 1100; // the panel and logo transition, delay included (globals.css)
 
 // Every visit to the landing page opens on the stamping machine warming up. The boot runs on CSS from the first paint;
@@ -77,11 +77,16 @@ export function Splash() {
     addEventListener("keydown", leave);
     addEventListener("wheel", leave, { passive: true });
 
-    // Wait for the boot animations (already over if the page hydrated late), then for the seal, but not past HOLD.
-    // The splash's own animation is the no-JS fallback that hides it, so it is not waited for.
-    const boot = el.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect | null)?.target !== el);
+    // Wait for the boot animations, then for the seal, but not past HOLD. If the page hydrated after the boot had played,
+    // the visitor has waited enough: close at once and let the seal fade in on the stage. Not waited for: the splash's own
+    // animation (the no-JS fallback that hides it) and the ant's idle spin.
+    const boot = el.getAnimations({ subtree: true }).filter((a) => {
+      const effect = a.effect as KeyframeEffect | null;
+      return effect?.target !== el && effect?.getTiming().iterations !== Infinity;
+    });
+    const hold = boot.length ? HOLD : 0;
     Promise.all(boot.map((a) => a.finished.catch(() => undefined))).then(() => {
-      const until = performance.now() + HOLD;
+      const until = performance.now() + hold;
       const poll = () => {
         if (gone) return;
         if (stage?.hasAttribute("data-ready") || performance.now() > until) leave();
