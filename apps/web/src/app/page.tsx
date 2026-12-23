@@ -14,6 +14,7 @@ import { Rail } from "@/components/rail";
 import { RuleChart } from "@/components/rule-chart";
 import { SkillTabs } from "@/components/skill-tabs";
 import { Splash } from "@/components/splash";
+import { TokenCA } from "@/components/token-ca";
 import { DigestBars } from "@/components/slip";
 import { ButtonLink, cx, Display, Placeholder, SectionHead, Tri, VerdictTag, Wrap } from "@/components/ui";
 import { count, SOURCE_LABEL } from "@/lib/format";
@@ -47,6 +48,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
             slips={slips}
             top={
               <>
+                <TokenCA hero className="mb-5 inline-flex" />
                 <h1 className="text-[clamp(44px,11vw,72px)] capitalize lg:text-[clamp(40px,3.6vw,76px)]">Check the rules.{" "}<br className="lg:hidden" />Record the proof.</h1>
                 <p className="mx-auto mt-3 max-w-[60ch] text-[17px] text-ink-2 lg:max-w-none">Drop any Robinhood Chain contract. Every rule answered with evidence, stamped onchain.</p>
               </>

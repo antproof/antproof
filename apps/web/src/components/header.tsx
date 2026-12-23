@@ -7,6 +7,7 @@ import { useEffect, useId, useState, type MouseEvent } from "react";
 import { X_PATH } from "@/lib/logo";
 import { Logo } from "./logo";
 import { NavProgress } from "./nav-progress";
+import { TokenCA } from "./token-ca";
 import { useSite, useTheme } from "./providers";
 import { Button, cx } from "./ui";
 import { WalletButton } from "./wallet";
@@ -16,6 +17,7 @@ const LINKS = [["/proofs", "Proofs"], ["/skills", "Skills"], ["/agents", "Agents
 export function Header() {
   const path = usePathname();
   const { theme, toggle } = useTheme();
+  const { token } = useSite();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   // The link the user just clicked lights up before the server answers.
@@ -50,8 +52,10 @@ export function Header() {
           {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className={cx("relative rounded-full px-2.5 py-1.5 transition-colors", lit(href) ? "text-ink" : "text-ink-2 hover:text-ink")}>{lit(href) && <motion.span layoutId="nav" className="glass-clear absolute inset-0 -z-10 rounded-full" />}{name}</Link>)}
         </nav>
         <div className="bar-end ml-auto flex items-center gap-2">
-          <a href="https://x.com/AntProofTech" target="_blank" rel="noreferrer" aria-label="ANTPROOF on X" className="hidden size-10 place-items-center rounded-full transition-colors hover:bg-ink/[0.07] sm:grid"><svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden><path fill="currentColor" d={X_PATH} /></svg></a>
-          <span className="hidden h-8 border-l border-dotted border-ink/40 sm:block" aria-hidden />
+          <TokenCA className="hidden lg:inline-flex" />
+          <a href="https://x.com/AntProofTech" target="_blank" rel="noreferrer" aria-label="ANTPROOF on X" className={cx("hidden size-10 place-items-center rounded-full transition-colors hover:bg-ink/[0.07] sm:grid", token && "min-[1440px]:max-[1535px]:hidden!")}><svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden><path fill="currentColor" d={X_PATH} /></svg></a>
+          {/* With the CA chip beside the full nav, X steps out of the bar up to 1535px; the footer keeps the link. */}
+          <span className={cx("hidden h-8 border-l border-dotted border-ink/40 sm:block", token && "min-[1440px]:max-[1535px]:hidden!")} aria-hidden />
           <NetworkSwitch className="hidden sm:flex" />
           <Button className="glass-icon max-sm:h-10" onClick={toggle} aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"}>{theme === "dark" ? <Sun size={18} strokeWidth={1.75} /> : <Moon size={18} strokeWidth={1.75} />}</Button>
           <WalletButton className="sm:h-12 sm:px-6 sm:text-base" />
@@ -61,6 +65,7 @@ export function Header() {
       <AnimatePresence>
         {open && (
           <motion.nav aria-label="Mobile" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }} className="panel pointer-events-auto absolute inset-x-3 top-[76px] grid grid-cols-2 gap-2 p-4 shadow-xl sm:inset-x-8 min-[1440px]:hidden">
+            <TokenCA className="col-span-2 flex justify-self-center lg:hidden" />
             <NetworkSwitch className="col-span-2 mb-2 flex justify-self-center sm:hidden" />
             {LINKS.map(([href, name]) => <Link key={href} href={href} onClick={go(href)} aria-current={active(href) ? "page" : undefined} className="pill-tab h-12 justify-center">{name}</Link>)}
           </motion.nav>
