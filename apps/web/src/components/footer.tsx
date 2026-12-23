@@ -4,6 +4,7 @@ import { ANT_PATH, LINK_PATH, LOGO_BOX, X_PATH } from "@/lib/logo";
 import { siteConfig } from "@/lib/site";
 import { Hash } from "./address";
 import { ButtonLink, Tri, Wrap } from "./ui";
+import { Wordmark } from "./wordmark";
 
 const GROUPS = [
   ["Check", [["/", "New check"], ["/proofs", "Proof feed"], ["/directory", "Directory"], ["/network", "Network report"]]],
@@ -14,8 +15,8 @@ const GROUPS = [
 export function Footer() {
   const { chainId, token } = siteConfig();
   return (
-    <footer className="mt-28 py-10 lg:mt-40">
-      <Wrap className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <footer className="mt-28 pt-10 lg:mt-40">
+      <Wrap className="grid grid-cols-1 gap-4 pb-10 lg:grid-cols-2">
         <div className="flex min-h-[380px] flex-col rounded-[40px] bg-[#070607] p-8 text-[#f2f1ee] sm:p-12 dark:border dark:border-line">
           <div className="flex items-center gap-3"><svg viewBox={LOGO_BOX} className="h-8" aria-hidden><path fill="#d66f47" fillRule="evenodd" d={LINK_PATH} /><path fill="#f2f1ee" d={ANT_PATH} /></svg><span className="font-display text-[24px] font-extrabold text-[#d66f47]">ANTPROOF</span></div>
           <p className="mt-8 max-w-[18ch] font-display text-[clamp(32px,2.6vw,52px)] leading-none font-extrabold capitalize">AI checks the rules. The chain keeps the proof.</p>
@@ -31,6 +32,7 @@ export function Footer() {
           </div>
         </div>
       </Wrap>
+      <Wordmark chain={chains[chainId].name} />
     </footer>
   );
 }
