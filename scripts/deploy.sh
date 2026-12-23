@@ -21,6 +21,9 @@ systemctl restart "antproof-web@$net" "antproof-worker@$net"
 port=$(grep -E '^PORT=' "$root/web.env" | cut -d= -f2)
 for _ in $(seq 1 30); do
   if curl -fsS "http://127.0.0.1:$port/api/health" >/dev/null 2>&1; then
+    # Health reads a recent worker heartbeat, so also make sure the new worker is not crash-looping.
+    pid=$(systemctl show -p MainPID --value "antproof-worker@$net"); sleep 20
+    if [ "$pid" = 0 ] || [ "$pid" != "$(systemctl show -p MainPID --value "antproof-worker@$net")" ]; then echo "worker restarted"; break; fi
     echo "healthy: $release"
     ls -1dt "$root"/releases/* | tail -n +4 | xargs -r rm -rf --
     exit 0

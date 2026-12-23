@@ -1,6 +1,6 @@
 import { antProofRecorderAbi, antProofRegistryAbi } from "@antproof/protocol";
 import { SKILLS } from "@antproof/engine";
-import { hexToString, parseEventLogs, type Hex } from "viem";
+import { hexToString, parseEventLogs, zeroHash, type Hex } from "viem";
 import { appClient, db, deployment, log } from "./context.ts";
 
 const CURSOR = `protocol:${deployment.chainId}:${deployment.contracts.recorder.address}`;
@@ -62,6 +62,8 @@ async function indexRange(fromBlock: bigint, toBlock: bigint): Promise<void> {
 export async function assertPublishedSkills(): Promise<void> {
   for (const skill of SKILLS) {
     const onchain = await appClient.readContract({ address: deployment.contracts.registry.address, abi: antProofRegistryAbi, functionName: "getSkill", args: [skill.key] });
+    // A new version ships before its timelocked publish executes; recording waits for the registry, checks do not.
+    if (onchain.contentHash === zeroHash) { log("indexer", "skill not in registry yet", { skill: `${skill.id}@${skill.version}` }); continue; }
     if (onchain.contentHash !== skill.hash) throw new Error(`Skill ${skill.id}@${skill.version} does not match the hash in the registry. Publish a new version first.`);
   }
 }
