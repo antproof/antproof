@@ -50,13 +50,15 @@ const short = (value: string) => (value.length > 26 ? `${value.slice(0, 14)}…`
 const verdictLine = (c: { passCount: number; failCount: number; unknownCount: number; errorCount: number }) =>
   [[c.passCount, "pass"], [c.failCount, "fail"], [c.unknownCount, "unknown"], [c.errorCount, "error"]].filter(([n]) => n).map(([n, t]) => `${n} ${t}`).join(", ");
 
-export async function getStats() {
+// Without a chainId these count every network the deployment has checked.
+export async function getStats(chainId?: number) {
   const { db } = getServer();
+  const done = { status: "DONE" as const, chainId };
   const [contracts, totals, proofs, changes] = await Promise.all([
-    db.analysis.findMany({ where: { status: "DONE" }, distinct: ["chainId", "address"], select: { id: true } }),
-    db.analysis.aggregate({ where: { status: "DONE" }, _count: true, _sum: { passCount: true, failCount: true, unknownCount: true, naCount: true, errorCount: true } }),
-    db.proof.count(),
-    db.change.count(),
+    db.analysis.findMany({ where: done, distinct: ["chainId", "address"], select: { id: true } }),
+    db.analysis.aggregate({ where: done, _count: true, _sum: { passCount: true, failCount: true, unknownCount: true, naCount: true, errorCount: true } }),
+    db.proof.count({ where: { targetChainId: chainId } }),
+    db.change.count({ where: { chainId } }),
   ]);
   const sum = totals._sum;
   return { contracts: contracts.length, checks: totals._count, verdicts: (sum.passCount ?? 0) + (sum.failCount ?? 0) + (sum.unknownCount ?? 0) + (sum.naCount ?? 0) + (sum.errorCount ?? 0), proofs, changes, rules: new Set(SKILLS.flatMap((s) => s.rules.map((r) => r.id))).size };
@@ -64,8 +66,8 @@ export async function getStats() {
 
 export type RuleStat = { id: string; title: string; question: string; limitation: string; counts: Record<Verdict, number>; examples: { label: string; verdict: Verdict; href: string }[] };
 
-export async function getRuleStats(): Promise<RuleStat[]> {
-  const rows = await getServer().db.analysis.findMany({ where: { status: "DONE" }, orderBy: { finishedAt: "desc" }, distinct: ["chainId", "address", "skillId"], take: 300, select: { id: true, address: true, chainId: true, name: true, symbol: true, result: true } });
+export async function getRuleStats(chainId?: number): Promise<RuleStat[]> {
+  const rows = await getServer().db.analysis.findMany({ where: { status: "DONE", chainId }, orderBy: { finishedAt: "desc" }, distinct: ["chainId", "address", "skillId"], take: 300, select: { id: true, address: true, chainId: true, name: true, symbol: true, result: true } });
   const stats = new Map<string, RuleStat>();
   for (const skill of SKILLS) for (const rule of skill.rules) stats.set(rule.id, { id: rule.id, title: rule.title, question: rule.question, limitation: rule.limitation, counts: countVerdicts({ rules: [] }), examples: [] });
   const seen = new Set<string>();
@@ -92,6 +94,14 @@ export async function getContract(chainId: number, address: Address) {
     db.listing.findUnique({ where: { chainId_address: { chainId, address } } }),
   ]);
   return { checks, changes, proofs, imports, listing };
+}
+
+// One row per contract: the source status its latest check found.
+export async function getSourceMix(chainId: number) {
+  const rows = await getServer().db.analysis.findMany({ where: { status: "DONE", chainId, sourceStatus: { not: null } }, orderBy: { finishedAt: "desc" }, distinct: ["address"], select: { sourceStatus: true } });
+  const counts = new Map<string, number>();
+  for (const r of rows) counts.set(r.sourceStatus!, (counts.get(r.sourceStatus!) ?? 0) + 1);
+  return [...counts].map(([status, count]) => ({ status, count }));
 }
 
 const BUCKET_MS = 15 * 60_000;

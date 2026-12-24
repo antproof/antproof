@@ -149,3 +149,13 @@ test("matches published source with the exact GitHub commit", async ({ request }
   expect(right.matched).toBe(right.total);
   expect(wrong.matched).toBeLessThan(wrong.total);
 });
+
+test("names the events a quiet contract emitted and keeps the network report on one chain", async ({ page }) => {
+  // The mainnet registry: skills were published through it, so its event list carries SkillPublished.
+  await page.goto("/explore?chain=4663&q=0x0D01810d28aE44081bD33297b55955A23d09FC3a");
+  await expect(page.getByRole("heading", { name: "Recent events" })).toBeVisible();
+  await expect(page.getByText("SkillPublished").first()).toBeVisible();
+  await page.goto("/network?chain=46630");
+  await expect(page.getByText(/grouped by what their latest recompile showed/)).toContainText("Robinhood Testnet");
+  await expect(page.getByText("Launched by a Pons factory")).toHaveCount(0);
+});

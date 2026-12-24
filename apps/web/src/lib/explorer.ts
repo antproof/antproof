@@ -1,11 +1,30 @@
 import "server-only";
 import { chains, type ChainId } from "@antproof/engine/client";
-import { erc20Abi, formatEther, formatUnits, isAddress, isHash, parseAbiItem, type Address, type Hex } from "viem";
+import { antProofRecorderAbi, antProofRegistryAbi, antProofTimelockAbi } from "@antproof/protocol";
+import { erc20Abi, formatEther, formatUnits, isAddress, isHash, parseAbi, parseAbiItem, toEventSelector, type Abi, type Address, type Hex } from "viem";
 import { getServer } from "./server";
 
 const TRANSFER = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
 // Public nodes answer at most 100,000 blocks per log query.
 const TRANSFER_WINDOW = 99_999n;
+// About seven days of Robinhood Chain blocks (100,000 blocks take a little over three hours).
+const EVENT_WINDOW = 5_000_000n;
+// Names for the events a contract emits: ours, plus the OpenZeppelin control events most contracts share.
+const COMMON = parseAbi([
+  "event Approval(address indexed owner, address indexed spender, uint256 value)",
+  "event OwnershipTransferred(address indexed previousOwner, address indexed newOwner)",
+  "event OwnershipTransferStarted(address indexed previousOwner, address indexed newOwner)",
+  "event Upgraded(address indexed implementation)",
+  "event AdminChanged(address previousAdmin, address newAdmin)",
+  "event BeaconUpgraded(address indexed beacon)",
+  "event Paused(address account)",
+  "event Unpaused(address account)",
+  "event ApprovalForAll(address indexed owner, address indexed operator, bool approved)",
+  "event TransferSingle(address indexed operator, address indexed from, address indexed to, uint256 id, uint256 value)",
+  "event TransferBatch(address indexed operator, address indexed from, address indexed to, uint256[] ids, uint256[] values)",
+]);
+const EVENT_NAMES = new Map(([TRANSFER, ...COMMON, ...antProofRecorderAbi, ...antProofRegistryAbi, ...antProofTimelockAbi] as Abi).flatMap((item) => (item.type === "event" ? [[toEventSelector(item), item.name] as const] : [])));
+export const eventName = (topic0: Hex | undefined) => (topic0 && EVENT_NAMES.get(topic0)) ?? (topic0 ? `Event ${topic0.slice(0, 10)}` : "Anonymous event");
 const amount = (value: bigint, decimals: number) => Number(formatUnits(value, decimals)).toLocaleString("en-US", { maximumSignificantDigits: 6 });
 
 export type Found =
@@ -43,11 +62,19 @@ async function readAddress(chainId: ChainId, address: Address) {
   const isToken = !!token && token.decimals !== null && token.supply !== null;
   const fromBlock = head > TRANSFER_WINDOW ? head - TRANSFER_WINDOW : 0n;
   const logs = isToken ? await read(client.getLogs({ address, event: TRANSFER, fromBlock, toBlock: head })) : null;
+  // Tokens show transfers; any other contract shows whatever it emitted in the same window.
+  // Quiet contracts need a long look back: a week of blocks first, and the node's 100,000-block limit if it refuses that.
+  const weekFrom = head > EVENT_WINDOW ? head - EVENT_WINDOW : 0n;
+  const week = code && !isToken ? await read(client.getLogs({ address, fromBlock: weekFrom, toBlock: head })) : null;
+  const emitted = week ?? (code && !isToken ? await read(client.getLogs({ address, fromBlock, toBlock: head })) : null);
   return {
     address, balance: balance ? formatEther(balance) : null, nonce, codeBytes: code ? (code.length - 2) / 2 : 0, check,
     token: isToken ? { symbol: token.symbol ?? "Token", name: token.name, supply: token.supply ? amount(token.supply, token.decimals!) : null } : null,
     transfers: (logs ?? []).slice(-12).reverse().map((l) => ({ hash: l.transactionHash, block: l.blockNumber.toString(), from: l.args.from!, to: l.args.to!, amount: l.args.value ? amount(l.args.value, token!.decimals!) : null })),
     transferCount: logs?.length ?? 0,
+    events: (emitted ?? []).slice(-12).reverse().map((l) => ({ hash: l.transactionHash!, block: l.blockNumber!.toString(), name: eventName(l.topics[0]) })),
+    eventCount: emitted?.length ?? 0,
+    eventSpan: week ? "in the last week" : "in the last 100,000 blocks",
   };
 }
 
