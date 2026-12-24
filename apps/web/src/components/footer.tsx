@@ -28,7 +28,7 @@ export function Footer() {
           <div className="panel flex flex-1 flex-col p-8 sm:p-12">
             <div className="grid grid-cols-2 gap-8 pb-10 sm:grid-cols-3">{GROUPS.map(([name, links]) => <div key={name}><p className="font-display text-[22px] font-extrabold">{name}</p><ul className="mt-4 space-y-2.5 text-ink-2">{links.map(([href, label]) => <li key={href}><Link href={href} className="transition-colors hover:text-accent-ink">{label}</Link></li>)}</ul></div>)}</div>
             {token && <div className="mt-8 text-sm"><span className="text-ink-3">$ANTPROOF</span><br /><Hash value={token} chainId={4663} full /></div>}
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-dotted border-ink/40 pt-6 text-sm text-ink-3"><span>ANTPROOF 1.0 © 2026</span><a href="https://x.com/AntProofTech" target="_blank" rel="noreferrer" className="hover:text-ink">@AntProofTech on X</a></div>
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-dotted border-ink/40 pt-6 text-sm text-ink-3"><span>ANTPROOF 3.0 © 2026</span><a href="https://x.com/AntProofTech" target="_blank" rel="noreferrer" className="hover:text-ink">@AntProofTech on X</a></div>
           </div>
         </div>
       </Wrap>
